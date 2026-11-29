@@ -1,4 +1,3 @@
-
 <%@ page contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" %>
 <%@ include file="include/header.jsp" %>
 
@@ -86,7 +85,7 @@
     class="question-display">
   </p>
 
-  <!-- 이미 답변한 문의 안내 -->
+  <!-- 기존 답변 안내 -->
   <p
     id="existingAnswer"
     class="msg"
@@ -106,12 +105,10 @@
       <textarea
         id="answer"
         name="answer"
-        rows="6"
-        maxlength="1000"
-        required></textarea>
+        rows="6"></textarea>
 
       <small>
-        <span id="answerLen">0</span> / 1000자
+        <span id="answerLen">0</span>자
       </small>
     </div>
 
@@ -145,6 +142,6 @@
      6. 실제 상품 문의 API 연동
      더미데이터 사용하지 않음
 ===================================== -->
-<script src="resources/js/seller/inquiries.js?v=answer-view-2"></script>
+<script src="resources/js/seller/inquiries.js?v=lab-2"></script>
 
 <%@ include file="include/footer.jsp" %>

@@ -4,7 +4,12 @@
  * 목록: GET  /api/seller/product-inquiries?page=1
  * 답변: POST /api/seller/product-inquiries/{inquiryId}/answer
  *
- * 실제 API 연동 / 더미데이터 미사용
+ * 취약점 진단 실습용
+ * - HTML 출력 이스케이프 미적용
+ * - URL 인코딩 미적용
+ * - 답변 입력 길이 검증 미적용
+ *
+ * 실제 API 사용 / 더미데이터 미사용
  * 페이지 이동: « ‹ 최대 5개 번호 › »
  */
 
@@ -30,7 +35,7 @@
   function td(value) {
     const cell = document.createElement("td");
 
-    cell.textContent =
+    cell.innerHTML =
       value === null || value === undefined
         ? "-"
         : String(value);
@@ -63,10 +68,8 @@
       filteredInquiries.length / PAGE_SIZE
     );
 
-    // 문의가 없거나 한 페이지뿐이라면 페이지 버튼 생략
     if (totalPages <= 1) return;
 
-    // 현재 페이지 중심으로 최대 5개 표시
     const start = Math.max(
       1,
       Math.min(currentPage - 2, totalPages - 4)
@@ -88,7 +91,7 @@
       const button = document.createElement("button");
 
       button.type = "button";
-      button.textContent = label;
+      button.innerHTML = label;
       button.className = type;
       button.disabled = disabled;
 
@@ -118,7 +121,7 @@
     const firstPage = currentPage === 1;
     const finalPage = currentPage === totalPages;
 
-    // « 처음 / ‹ 이전
+    // 첫 페이지
     add(
       "«",
       1,
@@ -128,6 +131,7 @@
       "첫 페이지"
     );
 
+    // 이전 페이지
     add(
       "‹",
       currentPage - 1,
@@ -149,7 +153,7 @@
       );
     }
 
-    // › 다음 / » 마지막
+    // 다음 페이지
     add(
       "›",
       currentPage + 1,
@@ -159,6 +163,7 @@
       "다음 페이지"
     );
 
+    // 마지막 페이지
     add(
       "»",
       totalPages,
@@ -177,8 +182,8 @@
     $("answerPanel").hidden = true;
     $("answerForm").reset();
 
-    $("answerLen").textContent = "0";
-    $("answerMsg").textContent = "";
+    $("answerLen").innerHTML = "0";
+    $("answerMsg").innerHTML = "";
 
     $("answer").disabled = false;
     $("answerBtn").disabled = false;
@@ -197,74 +202,49 @@
       inquiry.inquiry_id
     );
 
-    $("answerPanelTitle").textContent =
+    $("answerPanelTitle").innerHTML =
       "문의 답변 (ID: " + inquiry.inquiry_id + ")";
 
-    // 선택한 문의 내용 표시
+    // 문의 내용 표시
     const question = inquiry.title
       ? "[" + inquiry.title + "] " + (inquiry.content || "")
       : (inquiry.content || "상품 문의 내용을 확인해 주세요.");
 
-    $("selectedQuestion").textContent = question;
+    $("selectedQuestion").innerHTML = question;
 
-    $("answerMsg").textContent = "";
+    $("answerMsg").innerHTML = "";
 
-    // =====================================
-    // 답변 완료 여부 확인
-    // =====================================
-
+    // 답변 완료 여부
     const answered =
       inquiry.is_answered === true;
 
-    // =====================================
-    // 기존 답변 내용 가져오기
-    // 백엔드 API 응답의 answer 필드 사용
-    // =====================================
-
+    // 실제 API 응답의 answer 필드
     const savedAnswer =
-      typeof inquiry.answer === "string"
-        ? inquiry.answer
-        : "";
+      inquiry.answer || "";
 
-    // =====================================
     // 답변 완료: 기존 답변 표시
-    // 미답변: 빈 입력칸 표시
-    // =====================================
-
+    // 미답변: 빈 입력칸
     $("answer").value =
       answered ? savedAnswer : "";
 
-    // 실제 답변 글자 수 표시
-    $("answerLen").textContent =
+    // 글자 수 표시
+    $("answerLen").innerHTML =
       String($("answer").value.length);
 
-    // =====================================
     // 기존 답변 안내 메시지
-    // =====================================
-
-    // 답변 내용이 정상적으로 있으면
-    // 기존 고정 안내 문구는 표시하지 않음
     $("existingAnswer").hidden =
       !answered || savedAnswer !== "";
 
-    $("existingAnswer").textContent =
+    $("existingAnswer").innerHTML =
       answered && savedAnswer === ""
-        ? "서버에서 기존 답변 내용이 전달되지 않았습니다."
+        ? "기존 답변 내용이 없습니다."
         : "";
 
-    // =====================================
-    // 답변 완료 시 재등록 방지
-    // =====================================
-
-    // 답변 완료: 기존 답변 보기 전용
-    // 미답변: 답변 입력 가능
+    // 답변 완료 여부에 따른 업무 처리
     $("answer").disabled = answered;
     $("answerBtn").disabled = answered;
 
-    // =====================================
-    // 답변 패널 표시
-    // =====================================
-
+    // 답변 패널 열기
     $("answerPanel").hidden = false;
 
     $("answerPanel").scrollIntoView({
@@ -290,7 +270,7 @@
       Math.min(page || 1, pages)
     );
 
-    $("inquiryTotalCount").textContent =
+    $("inquiryTotalCount").innerHTML =
       String(filteredInquiries.length);
 
     const tbody = $("inquiryTbody");
@@ -322,7 +302,7 @@
         td(q.product_name || q.product_id)
       );
 
-      // 문의 유형 / 제목
+      // 문의 제목
       tr.appendChild(
         td(
           (q.is_secret ? "[비밀] " : "") +
@@ -346,7 +326,7 @@
         td(q.created_at)
       );
 
-      // 답변 여부
+      // 답변 상태
       tr.appendChild(
         td(
           q.is_answered === true
@@ -356,7 +336,7 @@
       );
 
       // =====================================
-      // 답변하기 / 답변 보기 버튼
+      // 답변하기 / 답변 보기
       // =====================================
 
       const actions = document.createElement("td");
@@ -364,7 +344,7 @@
 
       button.type = "button";
 
-      button.textContent =
+      button.innerHTML =
         q.is_answered === true
           ? "답변 보기"
           : "답변하기";
@@ -391,8 +371,7 @@
   async function fetchAllInquiries(sequence) {
     const all = [];
 
-    // 백엔드가 페이지당 10건 반환
-    // 전체 페이지 조회 후 프론트에서 필터 적용
+    // 서버 페이지별 조회
     for (
       let page = 1;
       page <= MAX_FETCH_PAGES;
@@ -421,7 +400,7 @@
 
       all.push(...result.inquiries);
 
-      // 마지막 페이지
+      // 마지막 페이지 확인
       if (
         result.inquiries.length < PAGE_SIZE
       ) {
@@ -430,13 +409,12 @@
     }
 
     throw new Error(
-      "문의가 너무 많아 전체 목록을 읽지 못했습니다. " +
-      "서버 페이지네이션 지원이 필요합니다."
+      "문의 목록을 모두 불러오지 못했습니다."
     );
   }
 
   // =====================================
-  // 7. 문의 목록 새로고침 및 필터
+  // 7. 문의 목록 조회 및 필터
   // =====================================
 
   async function loadInquiries(page) {
@@ -495,7 +473,7 @@
 
       filteredInquiries = [];
 
-      $("inquiryTotalCount").textContent = "0";
+      $("inquiryTotalCount").innerHTML = "0";
 
       showRow(
         "문의 목록을 불러오지 못했습니다. " +
@@ -507,7 +485,7 @@
   }
 
   // =====================================
-  // 8. 샘플 초기화 버튼 숨기기
+  // 8. 샘플 버튼 숨김
   // =====================================
 
   const resetMockBtn = $("inquiryResetMock");
@@ -524,22 +502,24 @@
     "submit",
     function (e) {
       e.preventDefault();
+
       loadInquiries(1);
     }
   );
 
   // =====================================
-  // 10. 답변 글자 수
+  // 10. 답변 글자 수 표시
   // =====================================
 
   $("answer").addEventListener(
     "input",
     function () {
-      $("answerLen").textContent =
+      $("answerLen").innerHTML =
         String(this.value.length);
     }
   );
 
+  // 닫기 버튼
   $("closeAnswer").addEventListener(
     "click",
     closeAnswer
@@ -554,6 +534,7 @@
     async function (e) {
       e.preventDefault();
 
+      // 답변 대상 확인 및 완료 여부 처리
       if (
         !selectedInquiry ||
         selectedInquiry.is_answered === true
@@ -562,22 +543,18 @@
       }
 
       const id = selectedInquiry.inquiry_id;
-      const answer = $("answer").value.trim();
 
-      if (!answer || answer.length > 1000) {
-        $("answerMsg").textContent =
-          "답변을 1~1000자로 입력해 주세요.";
-        return;
-      }
+      // 별도 프론트 입력값 검증 없이 전달
+      const answer = $("answer").value;
 
       $("answerBtn").disabled = true;
-      $("answerMsg").textContent = "";
+      $("answerMsg").innerHTML = "";
 
       try {
-        // S-06 실제 답변 등록 API
+        // 실제 답변 등록 API
         const result = await api.post(
           "/seller/product-inquiries/" +
-            encodeURIComponent(id) +
+            id +
             "/answer",
           {
             answer: answer
@@ -597,7 +574,7 @@
           "답변이 등록되었습니다."
         );
 
-        // 서버에서 다시 조회하여 답변 상태 갱신
+        // 등록 후 목록 새로고침
         await loadInquiries(currentPage);
 
       } catch (err) {
@@ -609,7 +586,7 @@
             err
           );
 
-          $("answerMsg").textContent =
+          $("answerMsg").innerHTML =
             err.message ||
             "답변 등록에 실패했습니다.";
         }

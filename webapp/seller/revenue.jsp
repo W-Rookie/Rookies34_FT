@@ -1,4 +1,3 @@
-
 <%@ page contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" %>
 <%@ include file="include/header.jsp" %>
 
@@ -48,6 +47,7 @@
 
 <%-- =====================================
      3. 수익금 내역 테이블
+     전체 데이터 최신 날짜순 정렬
 ===================================== --%>
 <div class="table-scroll">
 
@@ -76,6 +76,10 @@
 
 <%-- =====================================
      4. 수익금 내역 페이지 이동
+
+     전체 내역을 날짜 최신순으로 정렬 후
+     페이지당 10건씩 표시
+
      revenue.js에서 동적으로 생성
 ===================================== --%>
 <div
@@ -95,8 +99,12 @@
 
 <%-- =====================================
      6. 실제 수익금 API 연동
+
      GET /api/seller/revenues
+
+     최신 날짜순 정렬
+     페이지네이션 최대 5개
 ===================================== --%>
-<script src="resources/js/seller/revenue.js?v=real-api-pagination-1"></script>
+<script src="resources/js/seller/revenue.js?v=lab-sort-1"></script>
 
 <%@ include file="include/footer.jsp" %>
