@@ -145,6 +145,6 @@
      6. 실제 상품 문의 API 연동
      더미데이터 사용하지 않음
 ===================================== -->
-<script src="resources/js/seller/inquiries.js?v=real-api-2"></script>
+<script src="resources/js/seller/inquiries.js?v=answer-view-2"></script>
 
 <%@ include file="include/footer.jsp" %>
