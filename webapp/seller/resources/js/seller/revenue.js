@@ -1,18 +1,20 @@
-
 /**
- * revenue.js - 수익금 내역 조회 (S-07)
+ * revenue.js - 판매자 수익금 내역 조회 (S-07)
  *
  * GET /api/seller/revenues?status&date_from&date_to&page
  *
- * 서버가 한 페이지에 최대 10건을 반환한다는 전제.
- * 전체 건수 없이도 이전/다음/처음/마지막 페이지 이동 지원.
+ * 취약점 진단 실습용 프론트엔드
+ * - 전체 수익금 데이터를 모아 날짜 최신순으로 정렬 후 10건씩 표시
+ * - HTML 출력 이스케이프 미적용
+ * - 프론트엔드 날짜 범위 검증 미적용
+ * - 실제 API 사용 / 더미데이터 사용하지 않음
  */
 (function () {
   "use strict";
 
   const $ = (id) => document.getElementById(id);
   const PAGE_SIZE = 10;
-  const MAX_LAST_PAGE_SCAN = 100;
+  const MAX_FETCH_PAGES = 100;
 
   const STATUS_LABEL = {
     COMPLETED: "거래완료",
@@ -20,8 +22,7 @@
   };
 
   let currentPage = 1;
-  let maxKnownPage = 1;
-  let lastPage = null;
+  let revenues = [];
   let requestSequence = 0;
   let appliedFilters = readFilters();
 
@@ -44,7 +45,8 @@
   function td(value) {
     const cell = document.createElement("td");
 
-    cell.textContent =
+    // 실습용: HTML을 그대로 렌더링
+    cell.innerHTML =
       value === null || value === undefined
         ? "-"
         : String(value);
@@ -63,7 +65,7 @@
   }
 
   // =====================================
-  // 2. 조회 조건
+  // 2. 조회 조건 및 API 응답
   // =====================================
 
   function readFilters() {
@@ -74,13 +76,6 @@
     };
   }
 
-  function queryFor(page) {
-    return {
-      ...appliedFilters,
-      page: page
-    };
-  }
-
   function checkResponse(data) {
     if (
       !data ||
@@ -88,7 +83,7 @@
       !Array.isArray(data.revenues)
     ) {
       throw new Error(
-        "수익금 내역 API 응답 형식이 올바르지 않습니다."
+        "수익금 내역 API 응답 형식 오류"
       );
     }
 
@@ -104,59 +99,65 @@
     const pager = $("pager");
     pager.replaceChildren();
 
-    const knownEnd =
-      lastPage === null ? maxKnownPage : lastPage;
-
-    // 현재 페이지를 중심으로 최대 5개 번호 표시
-    const start = Math.max(
-      1,
-      Math.min(currentPage - 2, knownEnd - 4)
+    const totalPages = Math.ceil(
+      revenues.length / PAGE_SIZE
     );
 
-    const end = Math.min(knownEnd, start + 4);
+    if (totalPages <= 1) {
+      return;
+    }
 
-    const isFirst = currentPage === 1;
-    const isLast =
-      lastPage !== null && currentPage >= lastPage;
+    // 현재 페이지 중심으로 최대 5개 표시
+    const start = Math.max(
+      1,
+      Math.min(currentPage - 2, totalPages - 4)
+    );
 
-    const hasVerifiedNext = currentPage < knownEnd;
+    const end = Math.min(
+      totalPages,
+      start + 4
+    );
 
-    // 페이지 버튼 생성
     function add(
       label,
       target,
-      kind,
+      type,
       disabled,
       active,
-      ariaLabel,
-      handler
+      title
     ) {
       const button = document.createElement("button");
 
       button.type = "button";
       button.textContent = label;
-      button.className = kind;
+      button.className = type;
       button.disabled = disabled;
 
-      button.setAttribute("aria-label", ariaLabel);
+      button.setAttribute("aria-label", title);
 
-      // 현재 페이지 스타일
       if (active) {
         button.classList.add("active");
-        button.setAttribute("aria-current", "page");
+
+        button.setAttribute(
+          "aria-current",
+          "page"
+        );
       }
 
       if (!disabled) {
         button.addEventListener(
           "click",
-          handler || function () {
-            loadRevenues(target);
+          function () {
+            renderPage(target);
           }
         );
       }
 
       pager.appendChild(button);
     }
+
+    const isFirst = currentPage === 1;
+    const isLast = currentPage === totalPages;
 
     // 처음 페이지
     add(
@@ -178,15 +179,19 @@
       "이전 페이지"
     );
 
-    // 페이지 번호
-    for (let p = start; p <= end; p++) {
+    // 페이지 번호 최대 5개
+    for (
+      let page = start;
+      page <= end;
+      page++
+    ) {
       add(
-        String(p),
-        p,
+        String(page),
+        page,
         "page-btn",
-        p === currentPage,
-        p === currentPage,
-        p + "페이지"
+        page === currentPage,
+        page === currentPage,
+        page + "페이지"
       );
     }
 
@@ -195,7 +200,7 @@
       "›",
       currentPage + 1,
       "nav-btn",
-      !hasVerifiedNext,
+      isLast,
       false,
       "다음 페이지"
     );
@@ -203,160 +208,226 @@
     // 마지막 페이지
     add(
       "»",
-      lastPage,
+      totalPages,
       "nav-btn",
-      isLast || knownEnd === 1,
+      isLast,
       false,
-      "마지막 페이지",
-      function () {
-        if (lastPage !== null) {
-          loadRevenues(lastPage);
-        } else {
-          findLastPage();
-        }
-      }
+      "마지막 페이지"
     );
   }
 
   // =====================================
-  // 4. 실제 수익금 목록 조회
+  // 4. 현재 페이지 출력
+  // 전체 정렬이 완료된 데이터 사용
   // =====================================
 
-  async function loadRevenues(page) {
+  function renderPage(page) {
+    const totalPages = Math.max(
+      1,
+      Math.ceil(revenues.length / PAGE_SIZE)
+    );
+
+    currentPage = Math.max(
+      1,
+      Math.min(Number(page) || 1, totalPages)
+    );
+
+    const start = (currentPage - 1) * PAGE_SIZE;
+
+    const list = revenues.slice(
+      start,
+      start + PAGE_SIZE
+    );
+
+    // 현재 페이지 조회 건수
+    $("totalCount").innerHTML =
+      String(list.length);
+
+    const tbody = $("revenueTbody");
+    tbody.replaceChildren();
+
+    if (list.length === 0) {
+      showMessage("내역이 없습니다.");
+
+    } else {
+      list.forEach(function (r) {
+        const tr = document.createElement("tr");
+
+        // 취소 상태 스타일
+        if (r.status === "CANCELED") {
+          tr.className = "canceled";
+        }
+
+        // 일자
+        tr.appendChild(
+          td(r.created_at)
+        );
+
+        // 주문상품 ID
+        tr.appendChild(
+          td(r.order_item_id)
+        );
+
+        // 주문금액
+        tr.appendChild(
+          td(won(r.order_amount))
+        );
+
+        // 수수료
+        tr.appendChild(
+          td(won(r.commission))
+        );
+
+        // 정산액
+        tr.appendChild(
+          td(won(r.settlement_amount))
+        );
+
+        // 상태
+        tr.appendChild(
+          td(
+            STATUS_LABEL[r.status] ||
+            r.status
+          )
+        );
+
+        tbody.appendChild(tr);
+      });
+    }
+
+    // 페이지네이션 출력
+    renderPager();
+  }
+
+  // =====================================
+  // 5. 전체 수익금 조회 및 날짜순 정렬
+  // =====================================
+
+  async function loadRevenues() {
     const sequence = ++requestSequence;
 
-    currentPage = Math.max(1, page || 1);
+    const all = [];
 
-    showMessage("조회 중...");
+    let firstPageData = null;
+    let finished = false;
+
+    showMessage(
+      "수익금 내역을 불러오는 중..."
+    );
+
     $("pager").replaceChildren();
 
     try {
-      // 실제 수익금 API
-      const data = await api.get(
-        "/seller/revenues",
-        queryFor(currentPage)
-      );
+      // =====================================
+      // ① 전체 서버 페이지 조회
+      // =====================================
 
-      if (sequence !== requestSequence) {
-        return;
+      // 서버가 한 번에 최대 10건씩 반환하므로
+      // 페이지별 데이터를 모두 가져옴
+
+      for (
+        let page = 1;
+        page <= MAX_FETCH_PAGES;
+        page++
+      ) {
+        const data = await api.get(
+          "/seller/revenues",
+          {
+            ...appliedFilters,
+            page: page
+          }
+        );
+
+        // 이전 검색 결과가 뒤늦게 도착한 경우 무시
+        if (sequence !== requestSequence) {
+          return;
+        }
+
+        const list = checkResponse(data);
+
+        // 기존 정산 예정액 응답 보관
+        if (page === 1) {
+          firstPageData = data;
+        }
+
+        // 전체 배열에 수익금 내역 추가
+        all.push(...list);
+
+        // 10건 미만이면 마지막 페이지
+        if (list.length < PAGE_SIZE) {
+          finished = true;
+          break;
+        }
       }
 
-      const list = checkResponse(data);
-
-      // 현재 페이지의 데이터가 사라졌다면
-      // 이전 페이지로 이동
-      if (list.length === 0 && currentPage > 1) {
-        lastPage = currentPage - 1;
-        maxKnownPage = lastPage;
-
-        await loadRevenues(lastPage);
-        return;
+      if (!finished) {
+        throw new Error(
+          "조회 한도(100페이지)를 초과했습니다. " +
+          "백엔드 정렬 및 페이지네이션이 필요합니다."
+        );
       }
 
       // =====================================
-      // 5. 정산 예정액 및 건수
+      // ② 전체 수익금 날짜 최신순 정렬
       // =====================================
+
+      // created_at 예시:
+      // 2026-11-27 21:45:05
+      //
+      // 최신 날짜가 가장 위에 표시되도록 정렬
+      // 동일한 날짜이면 주문상품 ID 내림차순
+
+      all.sort(function (a, b) {
+        const aDate = String(
+          a.created_at || ""
+        ).replace("T", " ");
+
+        const bDate = String(
+          b.created_at || ""
+        ).replace("T", " ");
+
+        // 최신순 정렬
+        const dateOrder =
+          bDate.localeCompare(aDate);
+
+        if (dateOrder !== 0) {
+          return dateOrder;
+        }
+
+        // 동일 일시일 경우 ID 내림차순
+        return (
+          Number(b.order_item_id || 0) -
+          Number(a.order_item_id || 0)
+        );
+      });
+
+      // =====================================
+      // ③ 정렬된 전체 데이터 저장
+      // =====================================
+
+      revenues = all;
+
+      // =====================================
+      // ④ 정산 예정액 출력
+      // =====================================
+
+      // 기존 코드처럼 API가 반환한
+      // expected_settlement 값을 표시
 
       const expected = Number(
-        data.expected_settlement || 0
+        firstPageData?.expected_settlement || 0
       );
 
-      $("expectedSettlement").textContent =
+      $("expectedSettlement").innerHTML =
         Number.isFinite(expected)
           ? expected.toLocaleString("ko-KR")
           : "0";
 
-      // 현재 페이지 조회 건수
-      $("totalCount").textContent =
-        String(list.length);
-
       // =====================================
-      // 6. 수익금 테이블 출력
+      // ⑤ 정렬된 데이터의 첫 페이지 출력
       // =====================================
 
-      const tbody = $("revenueTbody");
-      tbody.replaceChildren();
-
-      if (list.length === 0) {
-        showMessage("내역이 없습니다.");
-      } else {
-        list.forEach(function (r) {
-          const tr = document.createElement("tr");
-
-          if (r.status === "CANCELED") {
-            tr.className = "canceled";
-          }
-
-          tr.appendChild(td(r.created_at));
-          tr.appendChild(td(r.order_item_id));
-          tr.appendChild(td(won(r.order_amount)));
-          tr.appendChild(td(won(r.commission)));
-          tr.appendChild(td(won(r.settlement_amount)));
-
-          tr.appendChild(
-            td(STATUS_LABEL[r.status] || r.status)
-          );
-
-          tbody.appendChild(tr);
-        });
-      }
-
-      maxKnownPage = Math.max(
-        maxKnownPage,
-        currentPage
-      );
-
-      // =====================================
-      // 7. 다음 페이지 존재 여부 확인
-      // =====================================
-
-      if (list.length < PAGE_SIZE) {
-        // 10건 미만이면 마지막 페이지
-        lastPage = currentPage;
-        maxKnownPage = lastPage;
-
-      } else if (lastPage === null) {
-        // 10건이면 다음 페이지가 있는지 직접 확인
-        try {
-          const nextData = await api.get(
-            "/seller/revenues",
-            queryFor(currentPage + 1)
-          );
-
-          if (sequence !== requestSequence) {
-            return;
-          }
-
-          const nextList = checkResponse(nextData);
-
-          if (nextList.length > 0) {
-            maxKnownPage = Math.max(
-              maxKnownPage,
-              currentPage + 1
-            );
-          } else {
-            lastPage = currentPage;
-            maxKnownPage = currentPage;
-          }
-
-        } catch (probeError) {
-          if (sequence !== requestSequence) {
-            return;
-          }
-
-          console.warn(
-            "다음 페이지 확인 실패:",
-            probeError
-          );
-        }
-      }
-
-      if (sequence !== requestSequence) {
-        return;
-      }
-
-      // 페이지네이션 출력
-      renderPager();
+      renderPage(1);
 
     } catch (err) {
       if (
@@ -367,11 +438,13 @@
       }
 
       console.error(
-        "수익금 내역 조회 실패:",
+        "수익금 내역 조회 오류:",
         err
       );
 
-      $("totalCount").textContent = "0";
+      revenues = [];
+
+      $("totalCount").innerHTML = "0";
 
       showMessage(
         "수익금 내역을 불러오지 못했습니다."
@@ -382,95 +455,7 @@
   }
 
   // =====================================
-  // 8. 마지막 페이지 이동
-  // =====================================
-
-  async function findLastPage() {
-    if (lastPage !== null) {
-      loadRevenues(lastPage);
-      return;
-    }
-
-    const previousPage = currentPage;
-    const sequence = ++requestSequence;
-
-    let page = maxKnownPage;
-
-    showMessage(
-      "마지막 페이지를 확인하는 중..."
-    );
-
-    $("pager")
-      .querySelectorAll("button")
-      .forEach(function (button) {
-        button.disabled = true;
-      });
-
-    try {
-      // 서버가 전체 페이지 수를 제공하지 않으므로
-      // 실제 페이지를 순차적으로 확인
-      for (
-        let attempt = 0;
-        attempt < MAX_LAST_PAGE_SCAN;
-        attempt++, page++
-      ) {
-        const result = await api.get(
-          "/seller/revenues",
-          queryFor(page)
-        );
-
-        if (sequence !== requestSequence) {
-          return;
-        }
-
-        const rows = checkResponse(result);
-
-        if (rows.length < PAGE_SIZE) {
-          lastPage =
-            rows.length === 0 && page > 1
-              ? page - 1
-              : page;
-
-          maxKnownPage = lastPage;
-
-          await loadRevenues(lastPage);
-          return;
-        }
-
-        maxKnownPage = Math.max(
-          maxKnownPage,
-          page
-        );
-      }
-
-      throw new Error(
-        "마지막 페이지 확인 한도를 초과했습니다."
-      );
-
-    } catch (err) {
-      if (
-        sequence !== requestSequence ||
-        err.message === "UNAUTHORIZED"
-      ) {
-        return;
-      }
-
-      console.error(
-        "마지막 페이지 확인 실패:",
-        err
-      );
-
-      alert(
-        "마지막 페이지를 확인하지 못했습니다. " +
-        "이전/다음 페이지로 이동해 주세요."
-      );
-
-      await loadRevenues(previousPage);
-    }
-  }
-
-  // =====================================
-  // 9. 기간 및 상태 필터
+  // 6. 기간 및 상태 필터
   // =====================================
 
   $("filterForm").addEventListener(
@@ -478,32 +463,20 @@
     function (e) {
       e.preventDefault();
 
-      const newFilters = readFilters();
+      // 실습용: 프론트엔드 날짜 범위 검증 제거
+      appliedFilters = readFilters();
 
-      if (
-        newFilters.date_from &&
-        newFilters.date_to &&
-        newFilters.date_from > newFilters.date_to
-      ) {
-        alert(
-          "시작일이 종료일보다 늦을 수 없습니다."
-        );
-        return;
-      }
+      currentPage = 1;
 
-      // 검색 조건 변경 시 페이지 정보 초기화
-      appliedFilters = newFilters;
-      maxKnownPage = 1;
-      lastPage = null;
-
-      loadRevenues(1);
+      // 검색 조건에 맞는 내역 전체 재조회
+      loadRevenues();
     }
   );
 
   // =====================================
-  // 10. 최초 수익금 목록 조회
+  // 7. 최초 수익금 목록 조회
   // =====================================
 
-  loadRevenues(1);
+  loadRevenues();
 
 })();
