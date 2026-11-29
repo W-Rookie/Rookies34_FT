@@ -1,4 +1,3 @@
-
 /**
  * inquiries.js - 판매자 상품 문의 (S-12, S-06)
  *
@@ -8,6 +7,7 @@
  * 실제 API 연동 / 더미데이터 미사용
  * 페이지 이동: « ‹ 최대 5개 번호 › »
  */
+
 (function () {
   "use strict";
 
@@ -29,10 +29,12 @@
 
   function td(value) {
     const cell = document.createElement("td");
+
     cell.textContent =
       value === null || value === undefined
         ? "-"
         : String(value);
+
     return cell;
   }
 
@@ -42,6 +44,7 @@
 
     const tr = document.createElement("tr");
     const cell = td(message);
+
     cell.colSpan = 7;
 
     tr.appendChild(cell);
@@ -56,35 +59,57 @@
     const pager = $("inquiryPager");
     pager.replaceChildren();
 
-    const totalPages = Math.ceil(filteredInquiries.length / PAGE_SIZE);
+    const totalPages = Math.ceil(
+      filteredInquiries.length / PAGE_SIZE
+    );
 
     // 문의가 없거나 한 페이지뿐이라면 페이지 버튼 생략
     if (totalPages <= 1) return;
 
-    // 현재 페이지를 중심으로 최대 5개의 페이지 번호 표시
+    // 현재 페이지 중심으로 최대 5개 표시
     const start = Math.max(
       1,
       Math.min(currentPage - 2, totalPages - 4)
     );
-    const end = Math.min(totalPages, start + 4);
 
-    function add(label, target, type, disabled, active, ariaLabel) {
+    const end = Math.min(
+      totalPages,
+      start + 4
+    );
+
+    function add(
+      label,
+      target,
+      type,
+      disabled,
+      active,
+      ariaLabel
+    ) {
       const button = document.createElement("button");
+
       button.type = "button";
       button.textContent = label;
       button.className = type;
       button.disabled = disabled;
+
       button.setAttribute("aria-label", ariaLabel);
 
       if (active) {
         button.classList.add("active");
-        button.setAttribute("aria-current", "page");
+
+        button.setAttribute(
+          "aria-current",
+          "page"
+        );
       }
 
       if (!disabled) {
-        button.addEventListener("click", function () {
-          renderPage(target);
-        });
+        button.addEventListener(
+          "click",
+          function () {
+            renderPage(target);
+          }
+        );
       }
 
       pager.appendChild(button);
@@ -94,10 +119,25 @@
     const finalPage = currentPage === totalPages;
 
     // « 처음 / ‹ 이전
-    add("«", 1, "nav-btn", firstPage, false, "첫 페이지");
-    add("‹", currentPage - 1, "nav-btn", firstPage, false, "이전 페이지");
+    add(
+      "«",
+      1,
+      "nav-btn",
+      firstPage,
+      false,
+      "첫 페이지"
+    );
 
-    // 1 2 3 4 5 (최대 5개)
+    add(
+      "‹",
+      currentPage - 1,
+      "nav-btn",
+      firstPage,
+      false,
+      "이전 페이지"
+    );
+
+    // 페이지 번호 최대 5개
     for (let page = start; page <= end; page++) {
       add(
         String(page),
@@ -110,8 +150,23 @@
     }
 
     // › 다음 / » 마지막
-    add("›", currentPage + 1, "nav-btn", finalPage, false, "다음 페이지");
-    add("»", totalPages, "nav-btn", finalPage, false, "마지막 페이지");
+    add(
+      "›",
+      currentPage + 1,
+      "nav-btn",
+      finalPage,
+      false,
+      "다음 페이지"
+    );
+
+    add(
+      "»",
+      totalPages,
+      "nav-btn",
+      finalPage,
+      false,
+      "마지막 페이지"
+    );
   }
 
   // =====================================
@@ -121,6 +176,7 @@
   function closeAnswer() {
     $("answerPanel").hidden = true;
     $("answerForm").reset();
+
     $("answerLen").textContent = "0";
     $("answerMsg").textContent = "";
 
@@ -137,33 +193,77 @@
   function openAnswer(inquiry) {
     selectedInquiry = inquiry;
 
-    $("inquiry_id").value = String(inquiry.inquiry_id);
+    $("inquiry_id").value = String(
+      inquiry.inquiry_id
+    );
 
     $("answerPanelTitle").textContent =
       "문의 답변 (ID: " + inquiry.inquiry_id + ")";
 
+    // 선택한 문의 내용 표시
     const question = inquiry.title
       ? "[" + inquiry.title + "] " + (inquiry.content || "")
       : (inquiry.content || "상품 문의 내용을 확인해 주세요.");
 
-    // 실제 DB 데이터의 HTML 실행 방지
     $("selectedQuestion").textContent = question;
 
     $("answerMsg").textContent = "";
-    $("answer").value = "";
-    $("answerLen").textContent = "0";
 
-    const answered = inquiry.is_answered === true;
+    // =====================================
+    // 답변 완료 여부 확인
+    // =====================================
 
-    $("existingAnswer").hidden = !answered;
+    const answered =
+      inquiry.is_answered === true;
 
-    // 현재 백엔드 응답은 답변 본문을 제공하지 않음
-    $("existingAnswer").textContent = answered
-      ? "이미 답변이 등록된 문의입니다."
-      : "";
+    // =====================================
+    // 기존 답변 내용 가져오기
+    // 백엔드 API 응답의 answer 필드 사용
+    // =====================================
 
+    const savedAnswer =
+      typeof inquiry.answer === "string"
+        ? inquiry.answer
+        : "";
+
+    // =====================================
+    // 답변 완료: 기존 답변 표시
+    // 미답변: 빈 입력칸 표시
+    // =====================================
+
+    $("answer").value =
+      answered ? savedAnswer : "";
+
+    // 실제 답변 글자 수 표시
+    $("answerLen").textContent =
+      String($("answer").value.length);
+
+    // =====================================
+    // 기존 답변 안내 메시지
+    // =====================================
+
+    // 답변 내용이 정상적으로 있으면
+    // 기존 고정 안내 문구는 표시하지 않음
+    $("existingAnswer").hidden =
+      !answered || savedAnswer !== "";
+
+    $("existingAnswer").textContent =
+      answered && savedAnswer === ""
+        ? "서버에서 기존 답변 내용이 전달되지 않았습니다."
+        : "";
+
+    // =====================================
+    // 답변 완료 시 재등록 방지
+    // =====================================
+
+    // 답변 완료: 기존 답변 보기 전용
+    // 미답변: 답변 입력 가능
     $("answer").disabled = answered;
     $("answerBtn").disabled = answered;
+
+    // =====================================
+    // 답변 패널 표시
+    // =====================================
 
     $("answerPanel").hidden = false;
 
@@ -197,6 +297,7 @@
     tbody.replaceChildren();
 
     const start = (currentPage - 1) * PAGE_SIZE;
+
     const inquiries = filteredInquiries.slice(
       start,
       start + PAGE_SIZE
@@ -211,9 +312,17 @@
     inquiries.forEach(function (q) {
       const tr = document.createElement("tr");
 
-      tr.appendChild(td(q.inquiry_id));
-      tr.appendChild(td(q.product_name || q.product_id));
+      // 문의 ID
+      tr.appendChild(
+        td(q.inquiry_id)
+      );
 
+      // 상품명
+      tr.appendChild(
+        td(q.product_name || q.product_id)
+      );
+
+      // 문의 유형 / 제목
       tr.appendChild(
         td(
           (q.is_secret ? "[비밀] " : "") +
@@ -221,12 +330,23 @@
         )
       );
 
-      const questionCell = td(q.content || "-");
-      questionCell.classList.add("question-cell");
+      // 문의 내용
+      const questionCell = td(
+        q.content || "-"
+      );
+
+      questionCell.classList.add(
+        "question-cell"
+      );
+
       tr.appendChild(questionCell);
 
-      tr.appendChild(td(q.created_at));
+      // 문의 작성일
+      tr.appendChild(
+        td(q.created_at)
+      );
 
+      // 답변 여부
       tr.appendChild(
         td(
           q.is_answered === true
@@ -235,19 +355,26 @@
         )
       );
 
+      // =====================================
       // 답변하기 / 답변 보기 버튼
+      // =====================================
+
       const actions = document.createElement("td");
       const button = document.createElement("button");
 
       button.type = "button";
+
       button.textContent =
         q.is_answered === true
           ? "답변 보기"
           : "답변하기";
 
-      button.addEventListener("click", function () {
-        openAnswer(q);
-      });
+      button.addEventListener(
+        "click",
+        function () {
+          openAnswer(q);
+        }
+      );
 
       actions.appendChild(button);
       tr.appendChild(actions);
@@ -264,12 +391,18 @@
   async function fetchAllInquiries(sequence) {
     const all = [];
 
-    // 백엔드가 페이지당 10건만 반환하므로
-    // 전체 페이지를 읽어 프론트에서 필터 적용
-    for (let page = 1; page <= MAX_FETCH_PAGES; page++) {
+    // 백엔드가 페이지당 10건 반환
+    // 전체 페이지 조회 후 프론트에서 필터 적용
+    for (
+      let page = 1;
+      page <= MAX_FETCH_PAGES;
+      page++
+    ) {
       const result = await api.get(
         "/seller/product-inquiries",
-        { page: page }
+        {
+          page: page
+        }
       );
 
       if (sequence !== loadSequence) {
@@ -289,7 +422,9 @@
       all.push(...result.inquiries);
 
       // 마지막 페이지
-      if (result.inquiries.length < PAGE_SIZE) {
+      if (
+        result.inquiries.length < PAGE_SIZE
+      ) {
         return all;
       }
     }
@@ -308,29 +443,40 @@
     const sequence = ++loadSequence;
 
     closeAnswer();
-    showRow("문의 목록을 불러오는 중...");
+
+    showRow(
+      "문의 목록을 불러오는 중..."
+    );
+
     $("inquiryPager").replaceChildren();
 
     try {
-      const all = await fetchAllInquiries(sequence);
+      const all =
+        await fetchAllInquiries(sequence);
 
-      if (sequence !== loadSequence || all === null) {
+      if (
+        sequence !== loadSequence ||
+        all === null
+      ) {
         return;
       }
 
-      const filter = $("answeredFilter").value;
+      const filter =
+        $("answeredFilter").value;
 
-      filteredInquiries = all.filter(function (q) {
-        if (filter === "true") {
-          return q.is_answered === true;
+      filteredInquiries = all.filter(
+        function (q) {
+          if (filter === "true") {
+            return q.is_answered === true;
+          }
+
+          if (filter === "false") {
+            return q.is_answered === false;
+          }
+
+          return true;
         }
-
-        if (filter === "false") {
-          return q.is_answered === false;
-        }
-
-        return true;
-      });
+      );
 
       renderPage(page);
 
@@ -342,9 +488,13 @@
         return;
       }
 
-      console.error("상품 문의 목록 조회 오류:", err);
+      console.error(
+        "상품 문의 목록 조회 오류:",
+        err
+      );
 
       filteredInquiries = [];
+
       $("inquiryTotalCount").textContent = "0";
 
       showRow(
@@ -382,10 +532,13 @@
   // 10. 답변 글자 수
   // =====================================
 
-  $("answer").addEventListener("input", function () {
-    $("answerLen").textContent =
-      String(this.value.length);
-  });
+  $("answer").addEventListener(
+    "input",
+    function () {
+      $("answerLen").textContent =
+        String(this.value.length);
+    }
+  );
 
   $("closeAnswer").addEventListener(
     "click",
@@ -426,24 +579,39 @@
           "/seller/product-inquiries/" +
             encodeURIComponent(id) +
             "/answer",
-          { answer: answer }
+          {
+            answer: answer
+          }
         );
 
-        if (!result || result.code !== "ok") {
-          throw new Error("답변 등록 API 응답 오류");
+        if (
+          !result ||
+          result.code !== "ok"
+        ) {
+          throw new Error(
+            "답변 등록 API 응답 오류"
+          );
         }
 
-        alert("답변이 등록되었습니다.");
+        alert(
+          "답변이 등록되었습니다."
+        );
 
         // 서버에서 다시 조회하여 답변 상태 갱신
         await loadInquiries(currentPage);
 
       } catch (err) {
-        if (err.message !== "UNAUTHORIZED") {
-          console.error("상품 문의 답변 등록 오류:", err);
+        if (
+          err.message !== "UNAUTHORIZED"
+        ) {
+          console.error(
+            "상품 문의 답변 등록 오류:",
+            err
+          );
 
           $("answerMsg").textContent =
-            err.message || "답변 등록에 실패했습니다.";
+            err.message ||
+            "답변 등록에 실패했습니다.";
         }
 
         if (selectedInquiry) {
