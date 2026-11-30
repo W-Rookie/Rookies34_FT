@@ -580,7 +580,9 @@ async function downloadSellerCertificate(url, button) {
     try {
         downloadUrl = new URL(url, window.location.origin);
         if (downloadUrl.origin !== window.location.origin ||
-                !downloadUrl.pathname.startsWith("/api/")) {
+                downloadUrl.pathname !== "/api/seller/cert-file" ||
+                !(downloadUrl.searchParams.has("download_token") ||
+                    downloadUrl.searchParams.has("path"))) {
             throw new Error("잘못된 다운로드 URL");
         }
     } catch (_) {
