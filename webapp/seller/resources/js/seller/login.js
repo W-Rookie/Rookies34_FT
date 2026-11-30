@@ -1,56 +1,215 @@
-/**
- * login.js — 판매자 로그인 (S-01)
- * API: POST /api/auth/login  { login_id, password }
- * 응답: { code: "seller" | "user", token }   실패 시 code "no" 또는 HTTP 에러
- */
-(function () {
-  const HOME_URL = "orders.jsp"; // 로그인 후 첫 화면
 
-  // 이미 판매자로 로그인된 상태면 바로 이동
-  if (api.getToken() && api.getRole() === "seller") {
+/**
+ * login.js - 판매자 로그인 (S-01)
+ *
+ * POST /api/auth/login
+ * 요청: { login_id, password }
+ * 응답: { code: "seller" | "user", token }
+ *
+ * 취약점 진단 실습용 (격리 환경 전용)
+ *
+ * [유지하는 필수 기능]
+ * - 아이디 및 비밀번호 필수 입력
+ * - 판매자 계정 로그인
+ * - 구매자 계정 로그인 차단
+ * - 로그인 토큰 저장
+ * - 로그인 성공 후 페이지 이동
+ * - 로그인 실패 메시지
+ * - 중복 제출 방지
+ *
+ * [실습용 변경]
+ * - HTML5 기본 폼 검증 비활성화
+ * - 메시지 출력에 innerHTML 사용
+ *
+ * 아이디 형식 및 비밀번호 복잡도 검사는
+ * 기존 코드에도 적용되어 있지 않음
+ */
+
+(function () {
+  "use strict";
+
+  // =====================================
+  // 1. 기본 설정
+  // =====================================
+
+  const $ = (id) => document.getElementById(id);
+
+  const HOME_URL = "orders.jsp";
+
+  const form = $("loginForm");
+  const btn = $("loginBtn");
+  const msg = $("loginMsg");
+
+  const idInput = $("login_id");
+  const passwordInput = $("password");
+
+  let submitting = false;
+
+  // 브라우저 기본 폼 검증 비활성화
+  // 필수 입력 여부는 JavaScript에서 확인
+  form.noValidate = true;
+
+  // =====================================
+  // 2. 기존 로그인 상태 확인
+  // =====================================
+
+  // 판매자로 로그인된 상태면 메인으로 이동
+  if (
+    api.getToken() &&
+    api.getRole() === "seller"
+  ) {
     location.replace(HOME_URL);
     return;
   }
 
-  const form = document.getElementById("loginForm");
-  const btn = document.getElementById("loginBtn");
-  const msg = document.getElementById("loginMsg");
+  // =====================================
+  // 3. 메시지 표시
+  // =====================================
 
-  form.addEventListener("submit", async function (e) {
-    e.preventDefault(); // 폼 기본 전송(페이지 새로고침) 막고 fetch로 보냄
+  function showMessage(text) {
+    msg.innerHTML = text;
+  }
 
-    const loginId = document.getElementById("login_id").value.trim();
-    const password = document.getElementById("password").value;
+  function clearMessage() {
+    msg.innerHTML = "";
+  }
 
-    if (!loginId || !password) {
-      msg.textContent = "아이디와 비밀번호를 입력해 주세요.";
-      return;
-    }
+  // =====================================
+  // 4. 로그인 폼 제출
+  // =====================================
 
-    btn.disabled = true; // 중복 클릭 방지
-    msg.textContent = "";
+  form.addEventListener(
+    "submit",
+    async function (e) {
 
-    try {
-      const data = await api.post(
-        "/auth/login",
-        { login_id: loginId, password: password },
-        { skipAuthRedirect: true } // 비번 틀림(401)일 때 튕기지 말고 메시지 표시
-      );
+      e.preventDefault();
 
-      if (data.code === "seller") {
-        api.saveSession(data.token, data.code, loginId);
-        location.replace(HOME_URL);
-      } else if (data.code === "user") {
-        // 구매자 계정: 토큰을 저장하지 않음
-        msg.textContent = "구매자 계정입니다. 판매자 계정으로 로그인해 주세요.";
-      } else {
-        msg.textContent = "로그인에 실패했습니다.";
+      // 중복 요청 방지
+      if (submitting) {
+        return;
       }
-    } catch (err) {
-      // 서버가 비번 틀림 / 승인 대기를 구분해 주지 않으므로 한 문구로 안내
-      msg.textContent = "아이디 또는 비밀번호가 올바르지 않거나, 입점 승인 대기 중인 계정입니다.";
-    } finally {
-      btn.disabled = false;
+
+      clearMessage();
+
+      const loginId =
+        idInput.value.trim();
+
+      const password =
+        passwordInput.value;
+
+      // =====================================
+      // 5. 필수 업무 검증
+      // =====================================
+
+      // 아이디 또는 비밀번호 빈칸 확인
+      if (!loginId || !password) {
+
+        showMessage(
+          "아이디와 비밀번호를 입력해 주세요."
+        );
+
+        return;
+      }
+
+      // =====================================
+      // 실습용: 추가 입력값 검증 없음
+      // =====================================
+
+      // 아이디 길이 검사 없음
+      // 아이디 특수문자 검사 없음
+      // 비밀번호 길이 검사 없음
+      // 비밀번호 복잡도 검사 없음
+
+      // =====================================
+      // 6. 로그인 API 요청
+      // =====================================
+
+      submitting = true;
+      btn.disabled = true;
+
+      try {
+
+        const data = await api.post(
+          "/auth/login",
+          {
+            login_id: loginId,
+            password: password
+          },
+          {
+            skipAuthRedirect: true
+          }
+        );
+
+        // =====================================
+        // 7. 판매자 로그인 성공
+        // =====================================
+
+        if (
+          data &&
+          data.code === "seller" &&
+          data.token
+        ) {
+
+          // 로그인 세션 저장
+          api.saveSession(
+            data.token,
+            data.code,
+            loginId
+          );
+
+          // 로그인 후 주문 관리 화면 이동
+          location.replace(HOME_URL);
+
+          return;
+        }
+
+        // =====================================
+        // 8. 구매자 계정 로그인 차단
+        // =====================================
+
+        if (
+          data &&
+          data.code === "user"
+        ) {
+
+          showMessage(
+            "구매자 계정입니다. " +
+            "판매자 계정으로 로그인해 주세요."
+          );
+
+          return;
+        }
+
+        // =====================================
+        // 9. 로그인 실패
+        // =====================================
+
+        showMessage(
+          "로그인에 실패했습니다."
+        );
+
+      } catch (err) {
+
+        // 인증 실패 또는 서버 오류
+        console.error(
+          "판매자 로그인 오류:",
+          err
+        );
+
+        showMessage(
+          "아이디 또는 비밀번호가 올바르지 않거나, " +
+          "입점 승인 대기 중인 계정입니다."
+        );
+
+      } finally {
+
+        // 중복 요청 방지 상태 해제
+        submitting = false;
+        btn.disabled = false;
+
+      }
+
     }
-  });
-})();
+  );
+
+})();

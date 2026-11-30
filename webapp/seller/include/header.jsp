@@ -1,33 +1,152 @@
+
 <%@ page pageEncoding="UTF-8" %>
-<%-- 공통 상단: <head> + 왼쪽 사이드바 + <main> 열기 (footer.jsp가 닫음)
-     로그인 후 페이지에서만 include. 메뉴 수정은 이 파일의 <nav>만 바꾸면 전 페이지 반영 --%>
+
+<%--
+  header.jsp - 판매자 공통 헤더
+
+  기능:
+  1. 판매자 센터 사이드바
+  2. 상품·주문·문의 등 메뉴 이동
+  3. 판매자 아이디 표시
+  4. 로그아웃 버튼
+  5. 공통 JavaScript 연결
+
+  취약점 진단 실습용
+  - 기존 화면 및 메뉴 기능 유지
+  - 수정된 api.js, layout.js 연결
+  - guard.js는 기존과 동일하게 비활성화
+--%>
+
 <!DOCTYPE html>
 <html lang="ko">
+
 <head>
   <meta charset="UTF-8">
+
   <title>판매자 센터</title>
-  <link rel="stylesheet" href="resources/css/seller.css?v=20261125-R5">
-  <%-- 순서 중요: api.js(통신) → guard.js(권한 확인) → layout.js(메뉴 표시·로그아웃) --%>
-  <script src="resources/js/seller/api.js?v=20261125-R5"></script>
-  <%--<script src="resources/js/seller/guard.js?v=20261125-R5"></script> --%>
-  <script src="resources/js/seller/layout.js?v=20261125-R5"></script>
+
+  <!-- =====================================
+       1. 판매자 공통 CSS
+  ===================================== -->
+  <link
+    rel="stylesheet"
+    href="resources/css/seller.css?v=20261125-R5">
+
+  <!-- =====================================
+       2. 공통 API 연동
+
+       - 로그인 세션 관리
+       - Bearer 토큰 전달
+       - API 요청 및 응답 처리
+       - 로그아웃 처리
+  ===================================== -->
+  <script src="resources/js/seller/api.js?v=lab-api-1"></script>
+
+  <!-- =====================================
+       3. 프론트엔드 권한 검사
+
+       기존 프로젝트에서 주석 처리되어 있음.
+       실습 설정을 유지하기 위해 활성화하지 않음.
+
+       실제 API 인증 및 권한 확인은
+       백엔드에서 처리해야 함.
+  ===================================== -->
+
+  <%--
+  <script src="resources/js/seller/guard.js?v=20261125-R5"></script>
+  --%>
+
+  <!-- =====================================
+       4. 판매자 사이드바 동작
+
+       - 메뉴 자동 생성
+       - 현재 페이지 active 표시
+       - 판매자 아이디 표시
+       - 로그아웃 버튼 연결
+  ===================================== -->
+  <script src="resources/js/seller/layout.js?v=lab-layout-1"></script>
+
 </head>
+
 <body>
 
+<!-- =====================================
+     5. 판매자 공통 헤더
+===================================== -->
+
 <header class="seller-header">
-  <h1><a href="orders.jsp">판매자 센터</a></h1>
+
+  <!-- 판매자 센터 홈 -->
+  <h1>
+    <a href="orders.jsp">판매자 센터</a>
+  </h1>
+
+  <!-- =====================================
+       6. 판매자 사이드바 메뉴
+  ===================================== -->
   <nav>
-    <a href="products.jsp">상품 관리</a>
-    <a href="orders.jsp">주문 관리</a>
-    <a href="inquiries.jsp">상품 문의</a>
-    <a href="revenue.jsp">수익금 내역</a>
-    <a href="withdraw.jsp">출금</a>
-    <a href="settings.jsp">정보 수정</a>
+
+    <!-- 상품 관리 -->
+    <a href="products.jsp">
+      상품 관리
+    </a>
+
+    <!-- 주문 관리 -->
+    <a href="orders.jsp">
+      주문 관리
+    </a>
+
+    <%--
+      취소·환불 관리 메뉴는 layout.js에서
+      주문 관리 메뉴 다음에 자동으로 추가됨
+    --%>
+
+    <!-- 상품 문의 -->
+    <a href="inquiries.jsp">
+      상품 문의
+    </a>
+
+    <!-- 수익금 내역 -->
+    <a href="revenue.jsp">
+      수익금 내역
+    </a>
+
+    <!-- 출금 -->
+    <a href="withdraw.jsp">
+      출금
+    </a>
+
+    <!-- 판매자 정보 수정 -->
+    <a href="settings.jsp">
+      정보 수정
+    </a>
+
   </nav>
+
+  <!-- =====================================
+       7. 판매자 아이디 및 로그아웃
+  ===================================== -->
   <div>
+
+    <!-- 판매자 아이디: layout.js에서 표시 -->
     <span id="sellerName"></span>
-    <button type="button" id="logoutBtn">로그아웃</button>
+
+    <!-- 로그아웃: api.logout() 연결 -->
+    <button
+      type="button"
+      id="logoutBtn">
+      로그아웃
+    </button>
+
   </div>
+
 </header>
+
+<!-- =====================================
+     8. 페이지 본문 시작
+
+     각 판매자 JSP에서 본문을 작성하고
+     include/footer.jsp에서 닫음
+===================================== -->
 
 <main>
