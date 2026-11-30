@@ -7,6 +7,23 @@
  *
  * U-05 전송 방식: multipart/form-data
  * 사업자등록증: Base64 변환 없이 원본 파일 전송
+ *
+ * 취약점 진단 실습용
+ *
+ * [유지하는 필수 기능]
+ * - 아이디 중복확인 필수
+ * - 비밀번호 확인 일치
+ * - 필수 정보 입력 여부
+ * - 사업자등록증 파일 첨부
+ * - 판매자 이용약관 동의
+ *
+ * [실습용으로 제거한 보안 검증]
+ * - 아이디 길이 및 형식 검사
+ * - 비밀번호 길이 및 복잡도 검사
+ * - 개인정보 형식 및 길이 검사
+ * - 사업자등록번호 형식 검사
+ * - 파일 확장자 및 용량 제한
+ * - HTML 출력 이스케이프
  */
 
 (function () {
@@ -21,10 +38,11 @@
   const checkIdBtn = $("checkIdBtn");
   const checkIdMsg = $("checkIdMsg");
 
-  const MAX_FILE_SIZE = 5 * 1024 * 1024;
-  const ALLOWED_EXT = ["jpg", "jpeg", "png", "pdf"];
-
   let checkedId = null;
+
+  // 브라우저 기본 검증 대신
+  // 아래의 필수 업무 검증만 수행
+  form.noValidate = true;
 
   // =====================================
   // 1. 아이디 중복 확인 메시지
@@ -32,276 +50,303 @@
 
   function setCheckMessage(text, type = "") {
 
-    checkIdMsg.textContent = text;
+    checkIdMsg.innerHTML = text;
 
     checkIdMsg.className = type
       ? "msg " + type
       : "msg";
 
-    // 메시지가 입력칸 아래에 표시되도록 설정
-    checkIdMsg.style.display = text ? "block" : "none";
+    checkIdMsg.style.display =
+      text ? "block" : "none";
+
     checkIdMsg.style.marginTop = "6px";
     checkIdMsg.style.lineHeight = "1.5";
     checkIdMsg.style.fontSize = "13px";
     checkIdMsg.style.whiteSpace = "normal";
     checkIdMsg.style.overflowWrap = "break-word";
 
-    // 성공: 초록색
+    // 사용 가능
     if (type === "success") {
+
       checkIdMsg.style.setProperty(
         "color",
         "#15803d",
         "important"
       );
+
     }
 
-    // 실패: 빨간색
+    // 중복 또는 오류
     else if (type === "error") {
+
       checkIdMsg.style.setProperty(
         "color",
         "#dc2626",
         "important"
       );
+
     }
 
-    // 기본 상태
     else {
+
       checkIdMsg.style.removeProperty("color");
+
     }
+
   }
 
-  // 최초 메시지 초기화
   setCheckMessage("");
 
   // =====================================
   // 2. 아이디 중복 확인
   // =====================================
 
-  checkIdBtn.addEventListener("click", async function () {
+  checkIdBtn.addEventListener(
+    "click",
+    async function () {
 
-    const loginId = idInput.value.trim();
+      const loginId = idInput.value;
 
-    checkedId = null;
-    setCheckMessage("");
+      // 새 확인 요청 시 이전 결과 무효화
+      checkedId = null;
+      setCheckMessage("");
 
-    // 아이디 형식 확인
-    if (!/^[A-Za-z0-9]{6,16}$/.test(loginId)) {
+      // 필수 업무 검증: 빈 아이디 확인
+      if (!loginId.trim()) {
 
-      setCheckMessage(
-        "아이디는 6~16자 영문/숫자입니다.",
-        "error"
-      );
+        setCheckMessage(
+          "아이디를 입력해 주세요.",
+          "error"
+        );
 
-      return;
-    }
-
-    checkIdBtn.disabled = true;
-
-    try {
-
-      // 기술명세서 및 확인된 요청 파라미터 기준
-      const data = await api.get(
-        "/auth/check-id",
-        { login_id: loginId },
-        { skipAuthRedirect: true }
-      );
-
-      // 요청 중 아이디가 변경되었다면 결과 무시
-      if (idInput.value.trim() !== loginId) {
         return;
       }
 
-      // 사용 가능한 아이디
-      if (data && data.code === "ok") {
+      // 아이디 길이 및 형식 검사는 수행하지 않음
 
-        checkedId = loginId;
+      checkIdBtn.disabled = true;
 
-        setCheckMessage(
-          "사용 가능한 아이디입니다.",
-          "success"
+      try {
+
+        // U-03 아이디 중복 확인 API
+        const data = await api.get(
+          "/auth/check-id",
+          {
+            login_id: loginId
+          },
+          {
+            skipAuthRedirect: true
+          }
         );
 
-      } else if (data && data.code === "no") {
+        // 요청 도중 아이디가 변경된 경우
+        // 이전 아이디의 중복확인 결과 사용하지 않음
+        if (idInput.value !== loginId) {
+          return;
+        }
 
-        // 중복된 아이디
+        if (data && data.code === "ok") {
+
+          // 사용 가능한 아이디 저장
+          checkedId = loginId;
+
+          setCheckMessage(
+            "사용 가능한 아이디입니다.",
+            "success"
+          );
+
+        }
+
+        else if (data && data.code === "no") {
+
+          checkedId = null;
+
+          setCheckMessage(
+            "이미 사용 중인 아이디입니다.",
+            "error"
+          );
+
+        }
+
+        else {
+
+          checkedId = null;
+
+          setCheckMessage(
+            "중복 확인 결과를 확인할 수 없습니다.",
+            "error"
+          );
+
+        }
+
+      } catch (err) {
+
         checkedId = null;
 
-        setCheckMessage(
-          "이미 사용 중인 아이디입니다.",
-          "error"
-        );
+        if (idInput.value !== loginId) {
+          return;
+        }
 
-      } else {
+        if (err.data && err.data.code === "no") {
 
-        checkedId = null;
+          setCheckMessage(
+            "이미 사용 중인 아이디입니다.",
+            "error"
+          );
 
-        setCheckMessage(
-          "중복 확인 결과를 확인할 수 없습니다.",
-          "error"
-        );
+        }
+
+        else {
+
+          setCheckMessage(
+            "중복 확인 요청에 실패했습니다.",
+            "error"
+          );
+
+          console.error(
+            "아이디 중복 확인 오류:",
+            err
+          );
+
+        }
+
+      } finally {
+
+        checkIdBtn.disabled = false;
 
       }
 
-    } catch (err) {
+    }
+  );
+
+  // =====================================
+  // 3. 아이디 변경 시 중복확인 초기화
+  // =====================================
+
+  idInput.addEventListener(
+    "input",
+    function () {
 
       checkedId = null;
-
-      // 요청 중 아이디가 변경되었다면 결과 무시
-      if (idInput.value.trim() !== loginId) {
-        return;
-      }
-
-      // API 오류 객체에 중복 응답이 포함된 경우
-      if (err.data && err.data.code === "no") {
-
-        setCheckMessage(
-          "이미 사용 중인 아이디입니다.",
-          "error"
-        );
-
-      } else {
-
-        // 네트워크 오류, 400, 404, 500 등
-        setCheckMessage(
-          "중복 확인 요청에 실패했습니다.",
-          "error"
-        );
-
-        console.error(
-          "아이디 중복 확인 오류:",
-          err
-        );
-
-      }
-
-    } finally {
-
-      checkIdBtn.disabled = false;
+      setCheckMessage("");
 
     }
-
-  });
-
-  // =====================================
-  // 3. 아이디 변경 시 중복 확인 초기화
-  // =====================================
-
-  idInput.addEventListener("input", function () {
-
-    checkedId = null;
-    setCheckMessage("");
-
-  });
+  );
 
   // =====================================
-  // 4. 입력값 검증
+  // 4. 필수 업무 검증
   // =====================================
 
-  function validate() {
+  function validateRequired() {
 
     const v = (id) => $(id).value.trim();
 
-    // 아이디 중복 확인 여부
+    // =====================================
+    // 계정 정보
+    // =====================================
+
+    // 아이디 필수
+    if (!v("login_id")) {
+      return "아이디를 입력해 주세요.";
+    }
+
+    // 아이디 중복확인 필수
     if (
       checkedId === null ||
-      checkedId !== v("login_id")
+      checkedId !== $("login_id").value
     ) {
       return "아이디 중복 확인을 해 주세요.";
     }
 
-    // 비밀번호
-    const pw = $("password").value;
+    // 비밀번호 필수
+    const password = $("password").value;
 
-    if (pw.length < 8 || pw.length > 20) {
-      return "비밀번호는 8~20자입니다.";
+    if (!password.trim()) {
+      return "비밀번호를 입력해 주세요.";
     }
 
-    if (pw !== $("password_confirm").value) {
+    // 비밀번호 확인 필수
+    const passwordConfirm =
+      $("password_confirm").value;
+
+    if (!passwordConfirm.trim()) {
+      return "비밀번호 확인을 입력해 주세요.";
+    }
+
+    // 비밀번호 확인 일치
+    if (password !== passwordConfirm) {
       return "비밀번호 확인이 일치하지 않습니다.";
     }
 
-    // 담당자 이름
-    if (
-      !v("manager_name") ||
-      v("manager_name").length > 20
-    ) {
-      return "담당자 이름은 1~20자입니다.";
-    }
-
-    // 이메일
-    if (
-      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v("email"))
-    ) {
-      return "이메일 형식이 올바르지 않습니다.";
-    }
-
-    // 연락처
-    if (!/^[0-9]+$/.test(v("phone"))) {
-      return "연락처는 숫자만 입력해 주세요.";
-    }
-
-    // 상호명
-    if (
-      !v("business_name") ||
-      v("business_name").length > 50
-    ) {
-      return "상호명은 1~50자입니다.";
-    }
-
-    // 사업자등록번호
-    if (!/^[0-9]{10}$/.test(v("business_reg_no"))) {
-      return "사업자등록번호는 숫자 10자리입니다.";
-    }
+    // 비밀번호 길이 및 복잡도 검사는 없음
 
     // =====================================
-    // 5. 정산 계좌 정보 검증
+    // 담당자 정보
     // =====================================
 
-    // 은행명
-    if (!v("bank")) {
-      return "은행을 선택해 주세요.";
+    if (!v("manager_name")) {
+      return "담당자 이름을 입력해 주세요.";
     }
 
-    // 계좌번호
-    if (
-      !/^[0-9]+$/.test(v("account_no")) ||
-      v("account_no").length > 100
-    ) {
-      return "계좌번호는 100자리 이하의 숫자로 입력해 주세요.";
+    if (!v("email")) {
+      return "이메일을 입력해 주세요.";
     }
 
-    // 예금주
-    if (
-      !v("account_holder") ||
-      v("account_holder").length > 100
-    ) {
-      return "예금주를 입력해 주세요.";
+    if (!v("phone")) {
+      return "연락처를 입력해 주세요.";
     }
+
+    // 이메일 및 연락처 형식 검사는 없음
 
     // =====================================
-    // 6. 사업자등록증 검증
+    // 사업자 정보
     // =====================================
 
-    const file = $("business_cert_file").files[0];
+    if (!v("business_name")) {
+      return "상호명을 입력해 주세요.";
+    }
+
+    if (!v("business_reg_no")) {
+      return "사업자등록번호를 입력해 주세요.";
+    }
+
+    // 사업자등록번호 형식 검사는 없음
+
+    // =====================================
+    // 사업자등록증 첨부
+    // =====================================
+
+    const file =
+      $("business_cert_file").files[0];
 
     if (!file) {
       return "사업자등록증 파일을 첨부해 주세요.";
     }
 
-    const ext = file.name
-      .split(".")
-      .pop()
-      .toLowerCase();
+    // 파일 확장자 및 용량 검사는 없음
 
-    if (!ALLOWED_EXT.includes(ext)) {
-      return "jpg, png, pdf 파일만 첨부할 수 있습니다.";
+    // =====================================
+    // 정산 계좌 정보
+    // =====================================
+
+    if (!v("bank")) {
+      return "은행을 선택해 주세요.";
     }
 
-    if (file.size > MAX_FILE_SIZE) {
-      return "파일은 5MB 이하만 첨부할 수 있습니다.";
+    if (!v("account_no")) {
+      return "계좌번호를 입력해 주세요.";
     }
 
+    if (!v("account_holder")) {
+      return "예금주를 입력해 주세요.";
+    }
+
+    // 계좌번호 형식 검사는 없음
+
+    // =====================================
     // 약관 동의
+    // =====================================
+
     if (!$("agree_terms").checked) {
       return "판매자 이용약관에 동의해 주세요.";
     }
@@ -310,117 +355,149 @@
   }
 
   // =====================================
-  // 7. 입점 신청 API 호출
+  // 5. 입점 신청 API 호출
   // =====================================
 
-  form.addEventListener("submit", async function (e) {
+  form.addEventListener(
+    "submit",
+    async function (e) {
 
-    e.preventDefault();
+      e.preventDefault();
 
-    msg.textContent = "";
-
-    const error = validate();
-
-    if (error) {
-      msg.textContent = error;
-      msg.style.color = "#dc2626";
-      return;
-    }
-
-    submitBtn.disabled = true;
-
-    try {
-
-      // [수정] 사업자등록증 원본 파일
-      const file = $("business_cert_file").files[0];
-
-      // multipart/form-data 생성
-      const fd = new FormData(form);
-
-      // 계정 정보
-      fd.set(
-        "login_id",
-        $("login_id").value.trim()
-      );
+      msg.innerHTML = "";
 
       // =====================================
-      // [핵심 수정] 사업자등록증 파일 전송
+      // 필수 업무 검증
       // =====================================
 
-      // Base64 변환 없이 실제 파일 객체 전송
-      fd.set(
-        "business_cert_file",
-        file,
-        file.name
-      );
+      const error = validateRequired();
 
-      // Base64 방식에서 사용했던 파일명 필드 제거
-      fd.delete("business_cert_file_name");
+      if (error) {
 
-      // =====================================
-      // 정산 계좌 정보
-      // =====================================
+        msg.innerHTML = error;
+        msg.style.color = "#dc2626";
 
-      fd.set(
-        "bank",
-        $("bank").value
-      );
-
-      fd.set(
-        "account_no",
-        $("account_no").value.trim()
-      );
-
-      fd.set(
-        "account_holder",
-        $("account_holder").value.trim()
-      );
-
-      // 판매자 약관 동의
-      fd.set("agree_terms", "true");
-
-      // =====================================
-      // U-05 입점 신청 API
-      // =====================================
-
-      const result = await api.upload(
-        "POST",
-        "/sellers",
-        fd,
-        { skipAuthRedirect: true }
-      );
-
-      // 성공 응답 확인
-      if (!result || result.code !== "ok") {
-        throw new Error("입점 신청 응답 오류");
+        return;
       }
 
-      alert(
-        "입점 신청이 완료되었습니다.\n" +
-        "관리자 승인 후 로그인할 수 있습니다."
-      );
+      // 제출 중 중복 클릭 방지
+      submitBtn.disabled = true;
 
-      location.replace(api.LOGIN_URL);
+      try {
 
-    } catch (err) {
+        // =====================================
+        // 6. multipart/form-data 생성
+        // =====================================
 
-      console.error(
-        "입점 신청 오류:",
-        err
-      );
+        const fd = new FormData(form);
 
-      msg.textContent =
-        "입점 신청에 실패했습니다. " +
-        "입력값이나 서버 상태를 확인해 주세요.";
+        // 아이디
+        fd.set(
+          "login_id",
+          $("login_id").value
+        );
 
-      msg.style.color = "#dc2626";
+        // =====================================
+        // 7. 사업자등록증 원본 파일
+        // =====================================
 
-    } finally {
+        const file =
+          $("business_cert_file").files[0];
 
-      submitBtn.disabled = false;
+        // 확장자 및 용량 검사 없이 원본 전송
+        fd.set(
+          "business_cert_file",
+          file,
+          file.name
+        );
+
+        // 기존 Base64 방식 파일명 필드 제거
+        fd.delete("business_cert_file_name");
+
+        // =====================================
+        // 8. 정산 계좌 정보
+        // =====================================
+
+        fd.set(
+          "bank",
+          $("bank").value
+        );
+
+        fd.set(
+          "account_no",
+          $("account_no").value
+        );
+
+        fd.set(
+          "account_holder",
+          $("account_holder").value
+        );
+
+        // =====================================
+        // 9. 약관 동의
+        // =====================================
+
+        // 동의된 상태만 제출되므로 true 전송
+        fd.set(
+          "agree_terms",
+          "true"
+        );
+
+        // =====================================
+        // 10. U-05 입점 신청 API
+        // =====================================
+
+        const result = await api.upload(
+          "POST",
+          "/sellers",
+          fd,
+          {
+            skipAuthRedirect: true
+          }
+        );
+
+        if (
+          !result ||
+          result.code !== "ok"
+        ) {
+
+          throw new Error(
+            "입점 신청 응답 오류"
+          );
+
+        }
+
+        // =====================================
+        // 신청 성공
+        // =====================================
+
+        alert(
+          "입점 신청이 완료되었습니다.\n" +
+          "관리자 승인 후 로그인할 수 있습니다."
+        );
+
+        location.replace(api.LOGIN_URL);
+
+      } catch (err) {
+
+        console.error(
+          "입점 신청 오류:",
+          err
+        );
+
+        msg.innerHTML =
+          "입점 신청에 실패했습니다. " +
+          "입력값이나 서버 상태를 확인해 주세요.";
+
+        msg.style.color = "#dc2626";
+
+      } finally {
+
+        submitBtn.disabled = false;
+
+      }
 
     }
-
-  });
+  );
 
 })();

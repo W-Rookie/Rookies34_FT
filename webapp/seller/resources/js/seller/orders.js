@@ -1,20 +1,34 @@
+
 /**
- * orders.js - 주문 관리 (S-03, S-04, S-05)
+ * orders.js - 판매자 주문 관리 (S-03, S-04, S-05)
  *
- * S-03 GET   /api/seller/orders?date_from&date_to&status&page
- * S-04 PATCH /api/seller/order-items/{orderItemId}/shipment
- * S-05 POST  /api/seller/order-items/{orderItemId}/cancellation
+ * GET   /api/seller/orders?date_from&date_to&status&page
+ * PATCH /api/seller/order-items/{orderItemId}/shipment
+ * POST  /api/seller/order-items/{orderItemId}/cancellation
  *
- * 서버 페이지당 20건 기준
- * 페이지 버튼: « ‹ 1 2 3 4 5 › »
- * 실제 API 연동 / 더미데이터 미사용
+ * 취약점 진단 실습용 (격리 환경 전용)
+ *
+ * [유지하는 필수 기능]
+ * - 주문 목록 조회
+ * - 배송 예정일 또는 송장번호 필수
+ * - 송장번호 입력 시 택배사 선택 필수
+ * - 주문 상태별 처리 버튼
+ * - 주문 취소 확인
+ * - 중복 요청 방지
+ * - 페이지네이션
+ *
+ * [실습용으로 제거된 보안 처리]
+ * - 동적 주문 데이터 HTML 이스케이프
+ * - 송장번호 숫자 및 길이 검사
+ * - 배송 예정일 범위 검사
+ * - 검색 시작일·종료일 순서 검사
+ * - 주문상품 ID URL 인코딩
  */
+
 (function () {
   "use strict";
 
-  const $ = function (id) {
-    return document.getElementById(id);
-  };
+  const $ = (id) => document.getElementById(id);
 
   const PAGE_SIZE = 20;
   const MAX_LAST_PAGE_SCAN = 100;
@@ -33,26 +47,19 @@
   let selectedItemId = null;
   let appliedFilters = readFilters();
 
+  // 브라우저 기본 폼 유효성 검사 비활성화
+  $("filterForm").noValidate = true;
+  $("shipmentForm").noValidate = true;
+  $("cancelForm").noValidate = true;
+
   // =====================================
-  // 1. 공통 함수
+  // 1. 공통 표시 및 조회 함수
   // =====================================
-
-  function todayStr() {
-    const d = new Date();
-
-    const pad = function (n) {
-      return String(n).padStart(2, "0");
-    };
-
-    return d.getFullYear() + "-" +
-      pad(d.getMonth() + 1) + "-" +
-      pad(d.getDate());
-  }
 
   function td(value) {
     const cell = document.createElement("td");
 
-    cell.textContent =
+    cell.innerHTML =
       value === null || value === undefined
         ? "-"
         : String(value);
@@ -64,7 +71,7 @@
     const b = document.createElement("button");
 
     b.type = "button";
-    b.textContent = label;
+    b.innerHTML = label;
     b.disabled = !!disabled;
 
     if (onClick) {
@@ -173,15 +180,21 @@
       const b = document.createElement("button");
 
       b.type = "button";
-      b.textContent = label;
+      b.innerHTML = label;
       b.className = cssClass;
       b.disabled = disabled;
 
-      b.setAttribute("aria-label", ariaLabel);
+      b.setAttribute(
+        "aria-label",
+        ariaLabel
+      );
 
       if (active) {
         b.classList.add("active");
-        b.setAttribute("aria-current", "page");
+        b.setAttribute(
+          "aria-current",
+          "page"
+        );
       }
 
       if (!disabled) {
@@ -196,7 +209,7 @@
       pager.appendChild(b);
     }
 
-    // 처음 페이지
+    // 첫 페이지
     add(
       "«",
       1,
@@ -216,7 +229,7 @@
       "이전 페이지"
     );
 
-    // 페이지 번호 (최대 5개)
+    // 페이지 번호 최대 5개
     for (let p = start; p <= end; p++) {
       add(
         String(p),
@@ -264,7 +277,7 @@
     const tbody = $("orderTbody");
     tbody.replaceChildren();
 
-    $("totalCount").textContent =
+    $("totalCount").innerHTML =
       String(data.num ?? orders.length);
 
     if (orders.length === 0) {
@@ -274,6 +287,7 @@
 
     orders.forEach(function (o) {
       const tr = document.createElement("tr");
+      const amount = Number(o.amount);
 
       // 주문 ID
       tr.appendChild(td(o.order_id));
@@ -284,9 +298,7 @@
       // 수량
       tr.appendChild(td(o.quantity));
 
-      // 주문금액
-      const amount = Number(o.amount);
-
+      // 주문 금액
       tr.appendChild(
         td(
           Number.isFinite(amount)
@@ -297,7 +309,9 @@
 
       // 주문 상태
       tr.appendChild(
-        td(STATUS_LABEL[o.status] || o.status)
+        td(
+          STATUS_LABEL[o.status] || o.status
+        )
       );
 
       // 주문일
@@ -343,7 +357,7 @@
   }
 
   // =====================================
-  // 5. 주문 목록 조회
+  // 5. 주문 목록 조회 및 페이지 탐색
   // =====================================
 
   async function loadOrders(page) {
@@ -380,7 +394,7 @@
         return;
       }
 
-      // 실제 주문 목록 출력
+      // 주문 목록 출력
       renderOrders(orders, data);
 
       maxKnownPage = Math.max(
@@ -389,7 +403,7 @@
       );
 
       // =====================================
-      // 6. 다음 페이지 존재 여부 확인
+      // 다음 페이지 존재 여부 확인
       // =====================================
 
       if (orders.length < PAGE_SIZE) {
@@ -451,7 +465,7 @@
         err
       );
 
-      $("totalCount").textContent = "0";
+      $("totalCount").innerHTML = "0";
 
       showMessage(
         "주문 목록을 불러오지 못했습니다."
@@ -462,7 +476,7 @@
   }
 
   // =====================================
-  // 7. 마지막 페이지 찾기
+  // 6. 마지막 페이지 찾기
   // =====================================
 
   async function findLastPage() {
@@ -472,7 +486,6 @@
     }
 
     const sequence = ++loadSequence;
-
     const originalPage = currentPage;
     const startPage = maxKnownPage;
 
@@ -543,7 +556,7 @@
   }
 
   // =====================================
-  // 8. 배송 정보 입력
+  // 7. 배송 정보 입력 패널
   // =====================================
 
   function openShipment(o) {
@@ -551,13 +564,15 @@
 
     selectedItemId = o.order_item_id;
 
-    $("shipmentTarget").textContent =
+    // 동적 상품명 표시
+    $("shipmentTarget").innerHTML =
       "(" + o.order_id + " / " +
       o.product_name + ")";
 
-    $("expected_delivery_date").min = todayStr();
-    $("expected_delivery_date").value = "";
+    // 날짜 범위 제한 없음
+    $("expected_delivery_date").removeAttribute("min");
 
+    $("expected_delivery_date").value = "";
     $("courier").value = "";
 
     $("tracking_no").value =
@@ -567,7 +582,7 @@
   }
 
   // =====================================
-  // 9. 배송 정보 저장 (S-04)
+  // 8. 배송 정보 저장 (S-04)
   // =====================================
 
   $("shipmentForm").addEventListener(
@@ -575,6 +590,7 @@
     async function (e) {
       e.preventDefault();
 
+      // 처리할 주문상품 확인
       if (!selectedItemId) {
         return;
       }
@@ -588,34 +604,44 @@
       const trackingNo =
         $("tracking_no").value.trim();
 
+      // =====================================
+      // 필수 업무 검증 1
+      // 배송 예정일 또는 송장번호 필수
+      // =====================================
+
       if (!date && !trackingNo) {
-        return alert(
+        alert(
           "배송 예정일 또는 송장번호를 입력해 주세요."
         );
+
+        return;
       }
 
-      if (date && date < todayStr()) {
-        return alert(
-          "배송 예정일은 오늘 이후여야 합니다."
-        );
-      }
-
-      if (
-        trackingNo &&
-        !/^[0-9]{10,14}$/.test(trackingNo)
-      ) {
-        return alert(
-          "송장번호는 숫자 10~14자리입니다."
-        );
-      }
+      // =====================================
+      // 필수 업무 검증 2
+      // 송장번호 입력 시 택배사 선택 필수
+      // =====================================
 
       if (trackingNo && !courier) {
-        return alert(
+        alert(
           "송장번호를 입력하면 택배사를 선택해야 합니다."
         );
+
+        return;
       }
 
-      // 입력한 필드만 전송
+      // =====================================
+      // 실습용: 별도 형식 검사 없음
+      // =====================================
+
+      // 송장번호 숫자 여부 검사 없음
+      // 송장번호 길이 검사 없음
+      // 배송 예정일 범위 검사 없음
+
+      // =====================================
+      // 입력한 배송정보만 API에 전송
+      // =====================================
+
       const body = {};
 
       if (date) {
@@ -635,30 +661,41 @@
       const saveButton = $("shipmentForm")
         .querySelector('[type="submit"]');
 
+      // 중복 클릭 방지
       if (saveButton) {
         saveButton.disabled = true;
       }
 
       try {
+        // S-04 실제 배송 정보 저장 API
         const result = await api.patch(
           "/seller/order-items/" +
-            encodeURIComponent(itemId) +
+            itemId +
             "/shipment",
           body
         );
 
-        if (!result || result.code !== "ok") {
+        if (
+          !result ||
+          result.code !== "ok"
+        ) {
           throw new Error(
             "배송 정보 저장 응답 오류"
           );
         }
 
-        alert("배송 정보가 저장되었습니다.");
+        alert(
+          "배송 정보가 저장되었습니다."
+        );
 
+        // 저장 후 주문 목록 재조회
         await loadOrders(currentPage);
 
       } catch (err) {
-        if (err.message !== "UNAUTHORIZED") {
+        if (
+          err &&
+          err.message !== "UNAUTHORIZED"
+        ) {
           console.error(
             "배송 정보 저장 오류:",
             err
@@ -678,7 +715,7 @@
   );
 
   // =====================================
-  // 10. 판매자 주문 취소 화면
+  // 9. 주문 취소 패널
   // =====================================
 
   function openCancel(o) {
@@ -686,7 +723,7 @@
 
     selectedItemId = o.order_item_id;
 
-    $("cancelTarget").textContent =
+    $("cancelTarget").innerHTML =
       "(" + o.order_id + " / " +
       o.product_name + ")";
 
@@ -696,7 +733,7 @@
   }
 
   // =====================================
-  // 11. 주문 취소 API (S-05)
+  // 10. 주문 취소 API (S-05)
   // =====================================
 
   $("cancelForm").addEventListener(
@@ -704,10 +741,12 @@
     async function (e) {
       e.preventDefault();
 
+      // 취소 대상 확인
       if (!selectedItemId) {
         return;
       }
 
+      // 주문 취소 확인
       if (
         !confirm(
           "이 주문을 취소하시겠습니까? 되돌릴 수 없습니다."
@@ -721,21 +760,26 @@
       const cancelButton = $("cancelForm")
         .querySelector('[type="submit"]');
 
+      // 중복 클릭 방지
       if (cancelButton) {
         cancelButton.disabled = true;
       }
 
       try {
+        // S-05 실제 주문 취소 API
         const result = await api.post(
           "/seller/order-items/" +
-            encodeURIComponent(itemId) +
+            itemId +
             "/cancellation",
           {
             reason: $("reason").value
           }
         );
 
-        if (!result || result.code !== "ok") {
+        if (
+          !result ||
+          result.code !== "ok"
+        ) {
           throw new Error(
             "주문 취소 응답 오류"
           );
@@ -743,10 +787,14 @@
 
         alert("주문이 취소되었습니다.");
 
+        // 취소 후 주문 목록 재조회
         await loadOrders(currentPage);
 
       } catch (err) {
-        if (err.message !== "UNAUTHORIZED") {
+        if (
+          err &&
+          err.message !== "UNAUTHORIZED"
+        ) {
           console.error(
             "주문 취소 오류:",
             err
@@ -766,9 +814,10 @@
   );
 
   // =====================================
-  // 12. 필터 및 공통 이벤트
+  // 11. 필터 및 공통 이벤트
   // =====================================
 
+  // 배송·취소 패널 닫기
   document.querySelectorAll(".closeBtn")
     .forEach(function (b) {
       b.addEventListener(
@@ -777,25 +826,15 @@
       );
     });
 
+  // 주문 검색
   $("filterForm").addEventListener(
     "submit",
     function (e) {
       e.preventDefault();
 
-      const nextFilters = readFilters();
+      // 날짜 순서 검증 없이 검색
+      appliedFilters = readFilters();
 
-      if (
-        nextFilters.date_from &&
-        nextFilters.date_to &&
-        nextFilters.date_from > nextFilters.date_to
-      ) {
-        alert(
-          "시작일이 종료일보다 늦을 수 없습니다."
-        );
-        return;
-      }
-
-      appliedFilters = nextFilters;
       maxKnownPage = 1;
       lastPage = null;
 
@@ -804,7 +843,7 @@
   );
 
   // =====================================
-  // 13. 최초 주문 목록 조회
+  // 12. 최초 주문 목록 조회
   // =====================================
 
   loadOrders(1);

@@ -1,3 +1,4 @@
+
 /**
  * claims.js - 판매자 취소·환불 관리
  *
@@ -5,8 +6,10 @@
  * PATCH /api/seller/claims/{claimId}
  *       { decision: "COMPLETED" | "REJECTED" }
  *
- * 전체 건수/페이지 크기가 확정되지 않았으므로 다음 페이지의
- * 실제 데이터 존재 여부로 이동 가능 여부를 판단합니다.
+ * 취약점 진단 실습용
+ * - 동적 HTML 출력 이스케이프 미적용
+ * - 클레임 ID URL 인코딩 미적용
+ * - 클레임 처리 및 페이지네이션 업무 로직 유지
  */
 (function () {
   "use strict";
@@ -35,10 +38,9 @@
   let appliedStatus = $("claimStatus").value;
 
   // =====================================
-  // 1. 공통 함수
+  // 1. 공통 출력 및 필드 추출
   // =====================================
 
-  // 응답 필드명이 다를 경우 이 부분에서 수정
   function pick(obj, names) {
     for (const name of names) {
       if (
@@ -55,7 +57,8 @@
   function td(value) {
     const cell = document.createElement("td");
 
-    cell.textContent =
+    // 실습용: HTML을 그대로 렌더링
+    cell.innerHTML =
       value === null || value === undefined
         ? "-"
         : String(value);
@@ -86,32 +89,30 @@
   }
 
   function setMessage(message) {
-    $("claimMsg").textContent = message;
+    // 실습용: 동적 메시지를 HTML로 출력
+    $("claimMsg").innerHTML = message;
   }
 
-  function getClaimId(claim) {
-    return pick(claim, ["claim_id", "claimId"]);
-  }
+  const getClaimId = (claim) =>
+    pick(claim, ["claim_id", "claimId"]);
 
-  function getClaimStatus(claim) {
-    return pick(claim, [
+  const getClaimStatus = (claim) =>
+    pick(claim, [
       "status",
       "claim_status",
       "claimStatus"
     ]);
-  }
 
-  function getClaimType(claim) {
-    return pick(claim, [
+  const getClaimType = (claim) =>
+    pick(claim, [
       "claim_type",
       "type",
       "request_type",
       "claimType"
     ]);
-  }
 
   // =====================================
-  // 2. 실제 취소·환불 목록 API
+  // 2. 실제 클레임 목록 조회 API
   // =====================================
 
   async function fetchClaims(page) {
@@ -182,7 +183,10 @@
 
       if (active) {
         button.classList.add("active");
-        button.setAttribute("aria-current", "page");
+        button.setAttribute(
+          "aria-current",
+          "page"
+        );
       }
 
       if (!disabled) {
@@ -217,7 +221,7 @@
       "이전 페이지"
     );
 
-    // 페이지 번호
+    // 페이지 번호 최대 5개
     for (let p = start; p <= end; p++) {
       add(
         String(p),
@@ -263,7 +267,6 @@
 
   function renderClaims(claims) {
     const tbody = $("claimTbody");
-
     tbody.replaceChildren();
 
     $("claimTotalCount").textContent =
@@ -298,7 +301,7 @@
         )
       );
 
-      // 취소 / 환불 구분
+      // 취소·환불 구분
       row.appendChild(
         td(
           type === null
@@ -354,7 +357,7 @@
       );
 
       // =====================================
-      // 5. 취소·환불 관리 버튼
+      // 완료 처리 / 반려 버튼
       // =====================================
 
       const actions = document.createElement("td");
@@ -363,54 +366,39 @@
         status === "COMPLETED" ||
         status === "REJECTED";
 
-      // 이미 처리된 요청
+      // 이미 처리된 요청은 재처리하지 않음
       if (completed) {
         actions.textContent = "처리 완료";
 
       } else {
-        // 완료 처리 버튼
         const completeButton =
           document.createElement("button");
 
         completeButton.type = "button";
         completeButton.textContent = "완료 처리";
         completeButton.className = "subtle-btn";
+        completeButton.disabled = claimId === null;
 
-        completeButton.disabled =
-          claimId === null;
+        completeButton.addEventListener(
+          "click",
+          function () {
+            updateClaim(claimId, "COMPLETED");
+          }
+        );
 
-        // 반려 버튼
         const rejectButton =
           document.createElement("button");
 
         rejectButton.type = "button";
         rejectButton.textContent = "반려";
         rejectButton.className = "subtle-btn";
-
         rejectButton.style.marginLeft = "6px";
+        rejectButton.disabled = claimId === null;
 
-        rejectButton.disabled =
-          claimId === null;
-
-        // 완료 처리
-        completeButton.addEventListener(
-          "click",
-          function () {
-            updateClaim(
-              claimId,
-              "COMPLETED"
-            );
-          }
-        );
-
-        // 반려 처리
         rejectButton.addEventListener(
           "click",
           function () {
-            updateClaim(
-              claimId,
-              "REJECTED"
-            );
+            updateClaim(claimId, "REJECTED");
           }
         );
 
@@ -424,7 +412,7 @@
   }
 
   // =====================================
-  // 6. 실제 취소·환불 목록 조회
+  // 5. 목록 조회 및 다음 페이지 확인
   // =====================================
 
   async function loadClaims(page) {
@@ -451,7 +439,7 @@
 
       const claims = data.claims;
 
-      // 마지막 페이지가 비었다면 이전 페이지
+      // 현재 페이지에 내역이 없으면 이전 페이지 이동
       if (
         claims.length === 0 &&
         currentPage > 1
@@ -470,11 +458,7 @@
         currentPage
       );
 
-      // =====================================
-      // 7. 다음 페이지 존재 여부 확인
-      // =====================================
-
-      // 서버가 전체 페이지 수를 반환하면 사용
+      // 서버가 전체 페이지 수를 반환하는 경우
       const totalPages = Number(
         data.total_pages ?? data.totalPages
       );
@@ -491,9 +475,7 @@
         maxKnownPage = 1;
 
       } else if (lastPage === null) {
-
-        // 서버 페이지 크기를 알 수 없으므로
-        // 다음 페이지를 직접 조회
+        // 다음 페이지의 실제 데이터 확인
         try {
           const nextData = await fetchClaims(
             currentPage + 1
@@ -508,7 +490,6 @@
               maxKnownPage,
               currentPage + 1
             );
-
           } else {
             lastPage = currentPage;
             maxKnownPage = currentPage;
@@ -538,7 +519,6 @@
       renderPager();
 
     } catch (err) {
-
       if (
         sequence !== requestSequence ||
         err.message === "UNAUTHORIZED"
@@ -566,7 +546,7 @@
   }
 
   // =====================================
-  // 8. 마지막 페이지 찾기
+  // 6. 마지막 페이지 탐색
   // =====================================
 
   async function findLastPage() {
@@ -635,7 +615,6 @@
       );
 
     } catch (err) {
-
       if (
         sequence !== requestSequence ||
         err.message === "UNAUTHORIZED"
@@ -657,13 +636,11 @@
   }
 
   // =====================================
-  // 9. 취소·환불 처리 API
-  // PATCH /api/seller/claims/{claimId}
+  // 7. 취소·환불 처리 API
   // =====================================
 
   async function updateClaim(claimId, decision) {
-
-    // 중복 요청 방지
+    // 중복 요청 및 ID 누락 확인은 유지
     if (
       updating ||
       claimId === null
@@ -688,13 +665,14 @@
 
     updating = true;
 
-    // 처리 중 버튼 비활성화
+    // 처리 중 페이지 버튼 비활성화
     $("claimPager")
       .querySelectorAll("button")
       .forEach(function (b) {
         b.disabled = true;
       });
 
+    // 처리 중 작업 버튼 비활성화
     $("claimTbody")
       .querySelectorAll("button")
       .forEach(function (b) {
@@ -706,14 +684,10 @@
     );
 
     try {
-
-      // =====================================
-      // 실제 PATCH API
-      // =====================================
-
+      // 실제 클레임 처리 API
+      // 실습용: ID 인코딩 미적용
       const result = await api.patch(
-        "/seller/claims/" +
-          encodeURIComponent(claimId),
+        "/seller/claims/" + claimId,
         {
           decision: decision
         }
@@ -741,10 +715,7 @@
       await loadClaims(currentPage);
 
     } catch (err) {
-
-      if (
-        err.message !== "UNAUTHORIZED"
-      ) {
+      if (err.message !== "UNAUTHORIZED") {
         console.error(
           "취소·환불 처리 오류:",
           err
@@ -764,7 +735,7 @@
   }
 
   // =====================================
-  // 10. 상태별 필터
+  // 8. 상태 필터 및 최초 조회
   // =====================================
 
   $("claimFilterForm").addEventListener(
@@ -772,8 +743,7 @@
     function (event) {
       event.preventDefault();
 
-      appliedStatus =
-        $("claimStatus").value;
+      appliedStatus = $("claimStatus").value;
 
       lastPage = null;
       maxKnownPage = 1;
@@ -781,10 +751,6 @@
       loadClaims(1);
     }
   );
-
-  // =====================================
-  // 11. 최초 목록 조회
-  // =====================================
 
   loadClaims(1);
 

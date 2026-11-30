@@ -152,13 +152,16 @@
 <main class="auth-box signup-auth">
   <h1>판매자 입점 신청</h1>
 
-  <form id="signupForm">
+  <!-- 브라우저 기본 입력값 검증 비활성화 -->
+  <form id="signupForm" novalidate>
 
-    <!-- 계정 정보 -->
+    <!-- =====================================
+         1. 계정 정보
+    ===================================== -->
     <h2>계정 정보</h2>
 
     <div class="signup-row">
-      <label for="login_id">아이디 *</label>
+      <label for="login_id">아이디</label>
 
       <div class="signup-field">
         <div class="signup-id-controls">
@@ -166,9 +169,9 @@
             type="text"
             id="login_id"
             name="login_id"
-            placeholder="6~16자 영문/숫자"
-            required
+            placeholder="아이디 입력"
           >
+
           <button type="button" id="checkIdBtn">
             중복 확인
           </button>
@@ -183,124 +186,133 @@
     </div>
 
     <div class="signup-row">
-      <label for="password">비밀번호 *</label>
+      <label for="password">비밀번호</label>
+
       <div class="signup-field">
         <input
           type="password"
           id="password"
           name="password"
-          placeholder="8~20자"
-          required
+          placeholder="비밀번호 입력"
         >
       </div>
     </div>
 
     <div class="signup-row">
       <label for="password_confirm">
-        비밀번호 확인 *
+        비밀번호 확인
       </label>
+
       <div class="signup-field">
         <input
           type="password"
           id="password_confirm"
-          required
+          placeholder="비밀번호 재입력"
         >
       </div>
     </div>
 
-    <!-- 담당자 정보 -->
+    <!-- =====================================
+         2. 담당자 정보
+    ===================================== -->
     <h2>담당자 정보</h2>
 
     <div class="signup-row">
-      <label for="manager_name">담당자 이름 *</label>
+      <label for="manager_name">담당자 이름</label>
+
       <div class="signup-field">
         <input
           type="text"
           id="manager_name"
           name="manager_name"
-          required
         >
       </div>
     </div>
 
     <div class="signup-row">
-      <label for="email">이메일 *</label>
+      <label for="email">이메일</label>
+
       <div class="signup-field">
         <input
-          type="email"
+          type="text"
           id="email"
           name="email"
-          required
+          placeholder="이메일 입력"
         >
       </div>
     </div>
 
     <div class="signup-row">
-      <label for="phone">연락처 *</label>
+      <label for="phone">연락처</label>
+
       <div class="signup-field">
         <input
           type="text"
           id="phone"
           name="phone"
-          placeholder="숫자만 입력"
-          required
+          placeholder="연락처 입력"
         >
       </div>
     </div>
 
-    <!-- 사업자 정보 -->
+    <!-- =====================================
+         3. 사업자 정보
+    ===================================== -->
     <h2>사업자 정보</h2>
 
     <div class="signup-row">
-      <label for="business_name">상호명 *</label>
+      <label for="business_name">상호명</label>
+
       <div class="signup-field">
         <input
           type="text"
           id="business_name"
           name="business_name"
-          required
         >
       </div>
     </div>
 
     <div class="signup-row">
       <label for="business_reg_no">
-        사업자등록번호 *
+        사업자등록번호
       </label>
+
       <div class="signup-field">
         <input
           type="text"
           id="business_reg_no"
           name="business_reg_no"
-          placeholder="숫자 10자리"
-          required
+          placeholder="사업자등록번호 입력"
         >
       </div>
     </div>
 
     <div class="signup-row">
       <label for="business_cert_file">
-        사업자등록증 *
+        사업자등록증
       </label>
+
       <div class="signup-field">
         <input
           type="file"
           id="business_cert_file"
           name="business_cert_file"
-          accept=".jpg,.jpeg,.png,.pdf"
-          required
         >
-        <small>jpg / png / pdf, 최대 5MB</small>
+
+        <small>사업자등록증 파일 첨부</small>
       </div>
     </div>
 
-    <!-- 정산 계좌 정보 -->
+    <!-- =====================================
+         4. 정산 계좌 정보
+    ===================================== -->
     <h2>정산 계좌 정보</h2>
 
     <div class="signup-row">
-      <label for="bank">은행명 *</label>
+      <label for="bank">은행명</label>
+
       <div class="signup-field">
-        <select id="bank" name="bank" required>
+        <select id="bank" name="bank">
           <option value="">은행 선택</option>
           <option value="KB국민은행">KB국민은행</option>
           <option value="신한은행">신한은행</option>
@@ -317,39 +329,47 @@
     </div>
 
     <div class="signup-row">
-      <label for="account_no">계좌번호 *</label>
+      <label for="account_no">계좌번호</label>
+
       <div class="signup-field">
         <input
           type="text"
           id="account_no"
           name="account_no"
-          placeholder="숫자만 입력"
-          required
+          placeholder="계좌번호 입력"
         >
       </div>
     </div>
 
     <div class="signup-row">
-      <label for="account_holder">예금주 *</label>
+      <label for="account_holder">예금주</label>
+
       <div class="signup-field">
         <input
           type="text"
           id="account_holder"
           name="account_holder"
           placeholder="예금주 이름"
-          required
         >
       </div>
     </div>
 
-    <!-- 약관 -->
+    <!-- =====================================
+         5. 약관 동의
+    ===================================== -->
     <div class="signup-terms">
       <label for="agree_terms">
-        <input type="checkbox" id="agree_terms">
-        판매자 이용약관에 동의합니다. *
+        <input
+          type="checkbox"
+          id="agree_terms"
+        >
+        판매자 이용약관에 동의합니다.
       </label>
     </div>
 
+    <!-- =====================================
+         6. 입점 신청
+    ===================================== -->
     <button type="submit" id="submitBtn">
       입점 신청
     </button>
@@ -364,6 +384,11 @@
   </p>
 </main>
 
-<script src="resources/js/seller/signup.js?v=signup-fix-1"></script>
+<!-- =====================================
+     7. 실제 입점 신청 API 연동
+     U-03 / U-05
+===================================== -->
+<script src="resources/js/seller/signup.js?v=lab-signup-required-2"></script>
+
 </body>
 </html>
