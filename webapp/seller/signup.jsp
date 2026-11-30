@@ -388,7 +388,7 @@
      7. 실제 입점 신청 API 연동
      U-03 / U-05
 ===================================== -->
-<script src="resources/js/seller/signup.js?v=lab-signup-1"></script>
+<script src="resources/js/seller/signup.js?v=lab-signup-required-2"></script>
 
 </body>
 </html>
