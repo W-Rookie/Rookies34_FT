@@ -142,7 +142,10 @@
 </section>
 
 
-<%-- 판매자 정보 조회 상태 메시지 --%>
+<%-- =====================================
+     판매자 정보 조회 상태 메시지
+===================================== --%>
+
 <p id="profileMsg" class="msg" role="status"></p>
 
 
@@ -150,7 +153,8 @@
      4. 판매자 정보 및 정산 계좌 수정
      PUT /api/seller/profile
 
-     기존 settings.js 기능 유지
+     필수 업무 검증은 settings.js에서 수행
+     입력 형식 및 길이 제한은 실습용으로 제거
 ===================================== --%>
 
 <section class="panel">
@@ -161,7 +165,7 @@
     수정할 정보를 입력한 후 저장해 주세요.
   </p>
 
-  <form id="settingsForm">
+  <form id="settingsForm" novalidate>
 
     <h3>판매자 정보</h3>
 
@@ -172,7 +176,6 @@
       <input
         type="text"
         id="business_name"
-        maxlength="50"
         required>
     </div>
 
@@ -183,7 +186,7 @@
       <input
         type="text"
         id="phone"
-        placeholder="숫자만 입력"
+        placeholder="연락처 입력"
         required>
     </div>
 
@@ -216,7 +219,7 @@
       <input
         type="text"
         id="account_no"
-        placeholder="숫자만 입력 (테스트 계좌만)"
+        placeholder="테스트 계좌번호 입력"
         required>
     </div>
 
@@ -245,8 +248,14 @@
 
 <%-- =====================================
      5. 마이페이지 API 연동
+
+     GET /api/seller/profile
+     PUT /api/seller/profile
+     GET /api/seller/cert-file
+
+     실습용 settings.js 연결
 ===================================== --%>
 
-<script src="resources/js/seller/settings.js?v=mypage-2"></script>
+<script src="resources/js/seller/settings.js?v=lab-settings-required-1"></script>
 
 <%@ include file="include/footer.jsp" %>
