@@ -183,6 +183,6 @@
 
      실습용 JavaScript
 ===================================== -->
-<script src="resources/js/seller/orders.js?v=lab-orders-1"></script>
+<script src="resources/js/seller/orders.js?v=lab-orders-required-2"></script>
 
 <%@ include file="include/footer.jsp" %>

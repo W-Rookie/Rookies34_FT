@@ -162,6 +162,5 @@
   POST /api/seller/products
   PUT  /api/seller/products/{productId}
 -->
-<script src="resources/js/seller/productForm.js?v=lab-product-1"></script>
-
+<script src="resources/js/seller/productForm.js?v=lab-product-required-2"></script>
 <%@ include file="include/footer.jsp" %>
