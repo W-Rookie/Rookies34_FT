@@ -255,6 +255,11 @@
     background: #53287f;
 }
 
+.admin-record-detail .admin-detail-actions button:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+}
+
 #admin-list-results .admin-product-action {
     min-height: 40px;
     padding: 8px 16px;
