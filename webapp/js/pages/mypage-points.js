@@ -1,6 +1,6 @@
-// 마이컬리 > 적립금·컬리캐시 — 탭(POINT/CASH) + 잔액 + 내역
+// 마이페이지 > 적립금 — 잔액 + 내역 (컬리캐시 삭제 11/30, type은 POINT 고정)
 requireLogin();
-let type = 'POINT';
+const type = 'POINT';
 let page = 1;
 
 async function load() {
@@ -17,5 +17,4 @@ async function load() {
   renderPagination(document.getElementById('pagination'), page, res.num, (p) => { page = p; load(); });
 }
 
-renderTabs(document.getElementById('point-tabs'), LABEL.pointType, type, (v) => { type = v; page = 1; load(); });
 load();

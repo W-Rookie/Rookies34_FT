@@ -14,7 +14,7 @@
     <!-- 로그인 상태 -->
     <span id="menu-user" hidden>
       <span id="user-name"></span>
-      <a href="mypage-orders.jsp">마이컬리</a>
+      <a href="mypage-orders.jsp">마이페이지</a>
       <a href="#" id="logout-btn">로그아웃</a>
     </span>
 

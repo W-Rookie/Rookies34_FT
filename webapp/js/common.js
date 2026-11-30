@@ -326,8 +326,7 @@ const LABEL = {
   },
 
   pointType: {
-    POINT: '적립금',
-    CASH: '컬리캐시'
+    POINT: '적립금'
   },
 
   requestType: {
@@ -426,7 +425,7 @@ function renderMypageNav() {
     ['mypage-claims.jsp', '취소·반품·교환 내역'],
     ['mypage-frequent.jsp', '자주 구매'],
     ['mypage-coupons.jsp', '쿠폰'],
-    ['mypage-points.jsp', '적립금·캐시'],
+    ['mypage-points.jsp', '적립금'],
     ['mypage-reviews.jsp', '후기'],
     ['mypage-inquiries.jsp', '상품 문의'],
     ['mypage-addresses.jsp', '배송지 관리'],
@@ -435,7 +434,7 @@ function renderMypageNav() {
 
   const now = location.pathname.split('/').pop();
 
-  el.innerHTML = '<h3>마이컬리</h3>' +
+  el.innerHTML = '<h3>마이페이지</h3>' +
     menus.map(([href, name]) =>
       `<a href="${href}" class="${href === now ? 'active' : ''}">${name}</a>`
     ).join('');

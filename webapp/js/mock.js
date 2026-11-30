@@ -240,7 +240,6 @@ const MOCK_ROUTES = [
       { type: 'POINT', amount: 3000, reason: '회원가입 적립', created_at: '2026-11-01 09:00:00' },
       { type: 'POINT', amount: 250, reason: '구매 적립 (ORD20261120001)', created_at: '2026-11-21 09:00:00' },
       { type: 'POINT', amount: -250, reason: '주문 사용', created_at: '2026-11-22 12:00:00' },
-      { type: 'CASH', amount: 10000, reason: '컬리캐시 충전', created_at: '2026-11-10 18:00:00' },
     ];
     const type = q.type || 'POINT';
     const list = all.filter((h) => h.type === type);
