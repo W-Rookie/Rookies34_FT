@@ -112,7 +112,8 @@ const api = {
 
   // ---------- 주문 (U-35 ~ U-43) ----------
   checkout: (cart_item_ids) => request('POST', '/orders/checkout', { body: { cart_item_ids } }),
-  createOrder: (data) => request('POST', '/orders', { body: data }),
+  createOrder: (data) => request('POST', '/orders', { body: data }),          // 응답: order_id, payment_id, total_amount (주문은 PENDING)
+  confirmOrder: (data) => request('POST', '/orders/confirm', { body: data }),   // 포트원 결제 후 서버 검증: order_id, payment_id, tx_id
   getOrders: ({ period, keyword, page }) => request('GET', '/orders', { query: { period, keyword, page } }),
   getOrder: (orderId) => request('GET', `/orders/${enc(orderId)}`),
   createClaim: (orderId, formData) => request('POST', `/orders/${enc(orderId)}/claims`, { form: formData }),

@@ -292,7 +292,9 @@ const LABEL = {
   orderStatus: {
     PAID: '결제완료',
     SHIPPING: '배송중',
-    DELIVERED: '배송완료',
+    DELIVERED: '배송완료',      // 주문 전체(orders.status)
+    COMPLETED: '배송완료',      // 주문 상품(order_item.status) — DB enum에 DELIVERED 없음 (11/30 협의)
+    PENDING: '결제 대기',       // 포트원 결제 전 (11/30)
     CANCELED: '취소',
     WAITING: '신청 처리중'
   },
@@ -383,8 +385,11 @@ const LABEL = {
 // 화면에서만 거르는 규칙
 // 서버에서도 동일하게 검증하는지는 별도 확인 필요
 
+// 주문 상품의 배송완료는 COMPLETED (order_item enum, 11/30 협의).
+// DELIVERED는 상품 상태가 비어 주문 전체 상태를 따라갈 때를 위해 같이 둠
 const CLAIMABLE = {
   PAID: ['CANCEL'],
+  COMPLETED: ['RETURN', 'EXCHANGE'],
   DELIVERED: ['RETURN', 'EXCHANGE']
 };
 

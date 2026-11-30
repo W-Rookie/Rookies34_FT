@@ -178,8 +178,9 @@ const MOCK_ROUTES = [
       items: items.map((i, idx) => ({ order_item_id: idx + 1, product_id: i.product_id, name: i.name, quantity: i.quantity, price: salePrice(i.price, i.discount_rate) })) });
     store.set('mock_orders', orders);
     store.set('mock_cart', store.get('mock_cart', []).filter((c) => !b.cart_item_ids.includes(c.cart_item_id)));
-    return { code: 'ok', order_id };
+    return { code: 'ok', order_id, payment_id: 'pay-' + order_id, total_amount: Math.max(0, total) };
   }],
+  ['POST', /^\/orders\/confirm$/, () => ({ code: 'ok' })],
   ['GET', /^\/orders$/, () => {
     const orders = store.get('mock_orders', []);
     return { code: 'ok', num: orders.length, orders: orders.map((o) => ({ order_id: o.order_id, ordered_at: o.ordered_at,

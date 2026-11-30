@@ -20,7 +20,7 @@ function itemActions(orderId, i) {
   return [
     can.includes('CANCEL') ? `<a class="btn btn-small" href="${url}&type=CANCEL">취소 신청</a>` : '',
     can.includes('RETURN') ? `<a class="btn btn-small" href="${url}&type=RETURN">반품·교환 신청</a>` : '',
-    i.status === 'DELIVERED' ? `<a class="btn btn-small" href="mypage-reviews.jsp?order_item_id=${i.order_item_id}&product=${encodeURIComponent(i.name)}">후기 쓰기</a>` : '',
+    (i.status === 'COMPLETED' || i.status === 'DELIVERED') ? `<a class="btn btn-small" href="mypage-reviews.jsp?order_item_id=${i.order_item_id}&product=${encodeURIComponent(i.name)}">후기 쓰기</a>` : '',
   ].join('');
 }
 

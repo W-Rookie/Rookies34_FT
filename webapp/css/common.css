@@ -1219,3 +1219,11 @@ main .narrow {
     font-size: 17px;
   }
 }
+
+/* 주문서 — 결제중 창 (포트원 결제창보다 아래 층) */
+.pay-modal { position: fixed; inset: 0; z-index: 1000; display: flex; align-items: center; justify-content: center; background: rgba(0, 0, 0, .45); }
+.pay-modal[hidden] { display: none; }
+.pay-modal-box { width: 360px; max-width: calc(100% - 32px); padding: 28px 24px 22px; background: #fff; border-radius: 8px; text-align: center; }
+.pay-modal-title { margin: 0 0 8px; font-size: 18px; font-weight: 700; }
+.pay-modal-box .btn-row { display: flex; gap: 8px; justify-content: center; margin-top: 18px; }
+.pay-modal-box .btn { min-width: 110px; }
