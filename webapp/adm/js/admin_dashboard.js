@@ -69,6 +69,13 @@ const menus = {
         ], true)
     ],
     sellers: [
+        action("입점 신청 목록 조회", "GET", "/users", [
+            field("keyword", "판매자 ID 또는 이름", optional),
+            number("page", "페이지", { ...optional, min: 1, defaultValue: 1 })
+        ], true, "json", { role: "SELLER", status: "PENDING" }),
+        action("사업자등록증 다운로드", "GET", "/sellers/{sellerId}/cert-file", [
+            field("sellerId", "판매자 ID", { path: true })
+        ], true),
         action("입점 신청 승인·반려", "PATCH", "/sellers/{sellerId}/approval", [
             field("sellerId", "판매자 ID", { path: true }),
             decision(),
@@ -469,6 +476,7 @@ function actionButtonLabel() {
     const label = selectedAction.label;
     const value = name => form.elements.namedItem(name)?.value;
 
+    if (label === "사업자등록증 다운로드") return "다운로드하기";
     if (selectedAction.method === "GET") return "조회하기";
     if (label === "입점 신청 승인·반려") {
         return value("decision") === "APPROVE" ? "입점 승인하기"
@@ -563,6 +571,63 @@ function updateConditionalFields() {
 function clearListResults() {
     listResults.replaceChildren();
     listResults.hidden = true;
+}
+
+async function downloadSellerCertificate(url, button) {
+    const token = sessionStorage.getItem("accessToken");
+    if (!token) {
+        setMessage("관리자 로그인이 필요합니다.", "error");
+        return;
+    }
+
+    button.disabled = true;
+    setMessage("사업자등록증을 다운로드하는 중입니다.");
+    try {
+        const response = await fetch(url, {
+            headers: { Authorization: `Bearer ${token}` }
+        });
+        if (response.status === 401) {
+            sessionStorage.removeItem("accessToken");
+            window.location.replace("admin_login.jsp");
+            return;
+        }
+        if (!response.ok) {
+            const errorMessage = response.status === 404
+                ? "사업자등록증 파일을 찾을 수 없습니다."
+                : response.status === 403
+                    ? "관리자 권한이 없습니다."
+                    : `다운로드에 실패했습니다. (${response.status})`;
+            setMessage(errorMessage, "error");
+            return;
+        }
+
+        const disposition = response.headers.get("Content-Disposition") || "";
+        const encodedName = disposition.match(/filename\*=UTF-8''([^;]+)/i)?.[1];
+        const plainName = disposition.match(/filename="?([^";]+)"?/i)?.[1];
+        let fileName = plainName || "business-certificate";
+        if (encodedName) {
+            try {
+                fileName = decodeURIComponent(encodedName);
+            } catch (_) {
+                // 잘못 인코딩된 파일명은 일반 filename 값으로 대신한다.
+            }
+        }
+        fileName = fileName.replace(/[\\/\x00-\x1f\x7f]/g, "_");
+
+        const objectUrl = URL.createObjectURL(await response.blob());
+        const link = document.createElement("a");
+        link.href = objectUrl;
+        link.download = fileName;
+        document.body.append(link);
+        link.click();
+        link.remove();
+        window.setTimeout(() => URL.revokeObjectURL(objectUrl), 30000);
+        setMessage("사업자등록증 다운로드를 시작했습니다.", "success");
+    } catch (_) {
+        setMessage("서버에 연결할 수 없습니다.", "error");
+    } finally {
+        button.disabled = false;
+    }
 }
 
 function formatListValue(value, kind) {
@@ -748,8 +813,10 @@ function renderListResults(result, requestedAction) {
         });
         listResults.append(addButton);
     }
-    const hasRowAction = ["/api/categories", "/products", "/coupons", "/inquiries"]
-        .includes(requestedAction.path);
+    const isSellerList = selectedMenuName === "sellers" && requestedAction.path === "/users";
+    const hasRowAction = isSellerList ||
+        ["/api/categories", "/products", "/coupons", "/inquiries"]
+            .includes(requestedAction.path);
 
     if (items.length === 0) {
         const empty = document.createElement("p");
@@ -793,6 +860,28 @@ function renderListResults(result, requestedAction) {
             }
             if (hasRowAction) {
                 const cell = document.createElement("td");
+                if (isSellerList) {
+                    const downloadButton = document.createElement("button");
+                    downloadButton.type = "button";
+                    downloadButton.className = "admin-list-action";
+                    downloadButton.textContent = "사업자등록증 다운로드";
+                    downloadButton.addEventListener("click", function () {
+                        const sellerId = item.user_id;
+                        const url = `${API_BASE}/sellers/${encodeURIComponent(sellerId)}/cert-file`;
+                        downloadSellerCertificate(url, downloadButton);
+                    });
+                    const approvalButton = document.createElement("button");
+                    approvalButton.type = "button";
+                    approvalButton.className = "admin-list-action";
+                    approvalButton.textContent = "입점 처리";
+                    approvalButton.addEventListener("click", function () {
+                        chooseAction("입점 신청 승인·반려", { sellerId: item.user_id });
+                    });
+                    cell.append(downloadButton, approvalButton);
+                    row.append(cell);
+                    tbody.append(row);
+                    continue;
+                }
                 const button = document.createElement("button");
                 button.type = "button";
                 button.className = "admin-list-action";
@@ -1076,6 +1165,11 @@ form.addEventListener("submit", async function (event) {
 
     if (!token) {
         setMessage("관리자 로그인이 필요합니다.", "error");
+        return;
+    }
+
+    if (selectedAction.path === "/sellers/{sellerId}/cert-file") {
+        await downloadSellerCertificate(request.url, sendButton);
         return;
     }
 

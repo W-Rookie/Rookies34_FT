@@ -209,6 +209,15 @@
     background: #eee4f5;
 }
 
+#admin-list-results td .admin-list-action + .admin-list-action {
+    margin-left: 8px;
+}
+
+#admin-list-results td .admin-list-action:disabled {
+    opacity: 0.55;
+    cursor: wait;
+}
+
 #admin-list-results .admin-list-action:focus-visible {
     outline: 3px solid #c9a8e5;
     outline-offset: 2px;
