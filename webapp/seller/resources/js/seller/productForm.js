@@ -2,268 +2,571 @@
 /**
  * productForm.js - 판매자 상품 등록·수정 (S-02)
  *
- * 등록: POST /api/seller/products (multipart/form-data)
- * 수정: PUT  /api/seller/products/{productId} (multipart/form-data)
- * 기존 상품 조회: GET /api/products/{productId}
+ * GET  /api/products/{productId}
+ * POST /api/seller/products
+ * PUT  /api/seller/products/{productId}
  *
- * 더미데이터를 사용하지 않고 실제 API만 호출합니다.
+ * 취약점 진단 실습용 (격리 환경 전용)
+ *
+ * [유지하는 필수 기능]
+ * - 상품 필수 정보 입력 확인
+ * - 신규 상품 대표 이미지 첨부 확인
+ * - 기존 상품 정보 불러오기
+ * - 이미지 미리보기
+ * - 상품 등록·수정 API 연동
+ * - 중복 제출 방지
+ *
+ * [실습용으로 제거된 보안 처리]
+ * - 입력값 형식 및 길이 검사
+ * - 가격, 할인율, 재고 범위 검사
+ * - 이미지 확장자, 용량, 개수 제한
+ * - 동적 메시지 HTML 출력 이스케이프
+ * - 상품 ID URL 인코딩
  */
+
 (function () {
   "use strict";
 
-  const $ = function (id) { return document.getElementById(id); };
+  // =====================================
+  // 1. 기본 설정
+  // =====================================
+
+  const $ = (id) => document.getElementById(id);
+
   const form = $("productForm");
   const submitBtn = $("submitBtn");
   const msg = $("formMsg");
   const modeNotice = $("modeNotice");
 
-  const MAX_FILE_SIZE = 5 * 1024 * 1024;
-  const ALLOWED_EXT = ["jpg", "jpeg", "png"];
-  const MAX_DETAIL = 10;
-
   const params = new URLSearchParams(location.search);
   const productId = params.get("id");
-  const isEdit = productId !== null && productId !== "";
 
-  // 기존 상품 정보를 불러오기 전에는 수정 요청을 허용하지 않음
+  const isEdit =
+    productId !== null &&
+    productId !== "";
+
   let productLoaded = !isEdit;
+  let submitting = false;
+
+  // 브라우저 기본 유효성 검증 비활성화
+  // 필수 업무 검증은 validateRequired()에서 수행
+  form.noValidate = true;
+
+  // =====================================
+  // 2. 메시지 출력
+  // =====================================
 
   function showError(text) {
-    msg.textContent = text;
+    msg.innerHTML = text;
     msg.style.color = "#dc2626";
   }
 
-  // =====================================
-  // 1. 수정 모드: 기존 상품 조회
-  // =====================================
-  if (isEdit) {
-    $("pageTitle").textContent = "상품 수정";
-    submitBtn.textContent = "수정";
-    submitBtn.disabled = true;
+  function clearError() {
+    msg.innerHTML = "";
+  }
 
-    if (!/^[1-9][0-9]*$/.test(productId)) {
-      modeNotice.textContent = "잘못된 상품 ID입니다. 상품 목록에서 다시 선택해 주세요.";
-    } else {
-      modeNotice.textContent = "기존 상품 정보를 불러오는 중입니다.";
-      loadProduct(productId);
+  function showNotice(text) {
+    if (modeNotice) {
+      modeNotice.innerHTML = text;
     }
   }
 
-  async function loadProduct(id) {
-    try {
-      // 실제 상품 상세 응답: { code: "ok", product: { ... } }
-      const result = await api.get(
-        "/products/" + encodeURIComponent(id)
-      );
+  // =====================================
+  // 3. 기존 상품 정보 자동 입력
+  // =====================================
 
-      if (!result || result.code !== "ok" || !result.product) {
-        throw new Error("상품 상세 응답이 올바르지 않습니다.");
-      }
+  function populateFields(product) {
 
-      const p = result.product;
+    // 상품명
+    $("name").value =
+      product.name ?? "";
 
-      // 0과 빈 값을 구분하여 입력값 설정
-      $("name").value = p.name ?? "";
-      $("category_id").value = p.category_id ?? "";
-      $("price").value = p.price ?? "";
-      $("discount_rate").value = p.discount_rate ?? "";
-      $("stock").value = p.stock ?? "";
-      $("storage_type").value = p.storage_type ?? "";
-      $("origin").value = p.origin ?? "";
-      $("description").value = p.description ?? "";
+    // 카테고리 ID
+    $("category_id").value =
+      product.category_id ?? "";
 
-      // 기존 대표 이미지 미리보기 (파일 input에는 기존 파일을 채울 수 없음)
-      const currentThumb = $("currentThumb");
+    // 판매가
+    $("price").value =
+      product.price ?? "";
+
+    // 할인율
+    $("discount_rate").value =
+      product.discount_rate ?? 0;
+
+    // 재고
+    $("stock").value =
+      product.stock ?? "";
+
+    // 포장타입
+    $("storage_type").value =
+      product.storage_type ?? "";
+
+    // 원산지
+    $("origin").value =
+      product.origin ?? "";
+
+    // 상품 설명
+    $("description").value =
+      product.description ?? "";
+
+    // =====================================
+    // 4. 대표 이미지 미리보기
+    // =====================================
+
+    const currentThumb = $("currentThumb");
+
+    if (currentThumb) {
+
       currentThumb.replaceChildren();
 
-      if (p.thumbnail) {
+      const thumbnail =
+        product.thumbnail ||
+        product.thumbnail_url;
+
+      if (thumbnail) {
+
         const img = document.createElement("img");
-        img.src = p.thumbnail;
-        img.alt = "현재 대표 이미지";
+
+        img.src = thumbnail;
+        img.alt = "대표 이미지";
         img.width = 120;
+
+        img.style.maxWidth = "120px";
+        img.style.height = "auto";
+        img.style.marginTop = "10px";
+
         currentThumb.appendChild(img);
+
       }
+    }
+
+    // =====================================
+    // 5. 상세 이미지 미리보기
+    // =====================================
+
+    const currentDetails =
+      $("currentDetailImages");
+
+    if (currentDetails) {
+
+      currentDetails.replaceChildren();
+
+      const images =
+        Array.isArray(product.detail_images)
+          ? product.detail_images
+          : [];
+
+      images.forEach(function (url) {
+
+        if (!url) {
+          return;
+        }
+
+        const img = document.createElement("img");
+
+        img.src = url;
+        img.alt = "상세 이미지";
+        img.width = 100;
+
+        img.style.maxWidth = "100px";
+        img.style.height = "auto";
+        img.style.margin = "5px";
+
+        currentDetails.appendChild(img);
+
+      });
+    }
+  }
+
+  // =====================================
+  // 6. 기존 상품 정보 조회
+  // =====================================
+
+  async function loadProduct(id) {
+
+    productLoaded = false;
+    submitBtn.disabled = true;
+
+    clearError();
+
+    showNotice(
+      "상품 정보를 불러오는 중입니다."
+    );
+
+    try {
+
+      // 실제 상품 상세 조회 API
+      const result = await api.get(
+        "/products/" + id
+      );
+
+      if (
+        !result ||
+        result.code !== "ok"
+      ) {
+        throw new Error(
+          "상품 상세 조회에 실패했습니다."
+        );
+      }
+
+      // 최상위 및 중첩 응답 지원
+      const product =
+        result.product || result;
+
+      if (!product) {
+        throw new Error(
+          "상품 상세 정보가 없습니다."
+        );
+      }
+
+      // =====================================
+      // 기존 상품 정보 자동 입력
+      // =====================================
+
+      populateFields(product);
 
       productLoaded = true;
       submitBtn.disabled = false;
-      modeNotice.textContent = "이미지를 새로 선택하지 않으면 기존 이미지가 유지됩니다.";
+
+      showNotice("");
 
     } catch (err) {
+
       productLoaded = false;
       submitBtn.disabled = true;
 
-      if (err.message === "UNAUTHORIZED") return;
+      if (
+        err &&
+        err.message === "UNAUTHORIZED"
+      ) {
+        return;
+      }
 
-      console.error("기존 상품 조회 오류:", err);
-      modeNotice.textContent =
-        "기존 상품 정보를 불러오지 못했습니다. 상품 목록에서 다시 선택해 주세요.";
+      console.error(
+        "상품 정보 조회 실패:",
+        err
+      );
+
+      showNotice("");
+
+      showError(
+        err.message ||
+        "기존 상품 정보를 불러오지 못했습니다."
+      );
+
     }
   }
 
   // =====================================
-  // 2. 이미지 파일 검증
+  // 7. 필수 업무 검증
   // =====================================
-  function checkFile(file) {
-    const ext = file.name.split(".").pop().toLowerCase();
 
-    if (!ALLOWED_EXT.includes(ext)) {
-      return file.name + ": jpg, jpeg, png 파일만 가능합니다.";
-    }
+  function validateRequired() {
 
-    if (file.size > MAX_FILE_SIZE) {
-      return file.name + ": 5MB 이하만 가능합니다.";
-    }
+    const v = (id) => $(id).value.trim();
 
-    return null;
-  }
-
-  // =====================================
-  // 3. 입력값 검증
-  // =====================================
-  function validate() {
-    const v = function (id) { return $(id).value.trim(); };
-    const isInt = function (s) { return /^[0-9]+$/.test(s); };
+    // =====================================
+    // 수정 모드 상품 정보 로딩 확인
+    // =====================================
 
     if (isEdit && !productLoaded) {
-      return "기존 상품 정보를 불러오지 못해 수정할 수 없습니다.";
+      return "기존 상품 정보를 먼저 불러와 주세요.";
     }
 
-    if (!v("name") || v("name").length > 100) {
-      return "상품명은 1~100자입니다.";
+    // =====================================
+    // 상품명
+    // =====================================
+
+    if (!v("name")) {
+      return "상품명을 입력해 주세요.";
     }
 
-    if (!isInt(v("category_id")) || Number(v("category_id")) < 1) {
-      return "카테고리 ID는 1 이상의 숫자로 입력해 주세요.";
+    // =====================================
+    // 카테고리 ID
+    // =====================================
+
+    if (!v("category_id")) {
+      return "카테고리 ID를 입력해 주세요.";
     }
 
-    if (!isInt(v("price")) || Number(v("price")) < 100) {
-      return "판매가는 100원 이상 정수입니다.";
+    // =====================================
+    // 판매가
+    // =====================================
+
+    if (!v("price")) {
+      return "판매가를 입력해 주세요.";
     }
 
-    if (v("discount_rate") !== "") {
-      if (!isInt(v("discount_rate")) || Number(v("discount_rate")) > 90) {
-        return "할인율은 0~90입니다.";
-      }
+    // =====================================
+    // 재고
+    // =====================================
+
+    if (!v("stock")) {
+      return "재고를 입력해 주세요.";
     }
 
-    if (!isInt(v("stock"))) {
-      return "재고는 0 이상 정수입니다.";
-    }
+    // 재고가 0인 경우에는 정상적으로 통과
+    // 값이 비어 있는지만 확인
+
+    // =====================================
+    // 포장타입
+    // =====================================
 
     if (!v("storage_type")) {
       return "포장타입을 선택해 주세요.";
     }
 
+    // =====================================
+    // 원산지
+    // =====================================
+
     if (!v("origin")) {
       return "원산지를 입력해 주세요.";
     }
+
+    // =====================================
+    // 상품 설명
+    // =====================================
 
     if (!v("description")) {
       return "상품 설명을 입력해 주세요.";
     }
 
-    const thumb = $("thumbnail").files[0];
+    // =====================================
+    // 신규 등록 대표 이미지
+    // =====================================
 
-    // 등록 시 대표 이미지 필수, 수정 시에는 기존 이미지 유지 가능
-    if (!thumb && !isEdit) {
+    // 신규 등록에는 대표 이미지 필수
+    // 상품 수정 시에는 기존 이미지 유지 가능
+
+    if (
+      !isEdit &&
+      $("thumbnail").files.length === 0
+    ) {
       return "대표 이미지를 첨부해 주세요.";
     }
 
-    if (thumb) {
-      const thumbError = checkFile(thumb);
-      if (thumbError) return thumbError;
-    }
+    // =====================================
+    // 실습용: 추가 보안 검증 없음
+    // =====================================
 
-    const details = $("detail_images").files;
-
-    if (details.length > MAX_DETAIL) {
-      return "상세 이미지는 최대 10장입니다.";
-    }
-
-    for (let i = 0; i < details.length; i++) {
-      const detailError = checkFile(details[i]);
-      if (detailError) return detailError;
-    }
+    // 상품명 길이 검사 없음
+    // 가격 및 재고 범위 검사 없음
+    // 할인율 범위 검사 없음
+    // 이미지 확장자 검사 없음
+    // 이미지 용량 검사 없음
+    // 상세 이미지 개수 검사 없음
 
     return null;
   }
 
   // =====================================
-  // 4. 상품 등록·수정 API 호출
+  // 8. 상품 등록·수정 API
   // =====================================
-  form.addEventListener("submit", async function (e) {
-    e.preventDefault();
-    msg.textContent = "";
 
-    // 기존 상품 조회 중이거나 요청 처리 중이면 중복 제출 방지
-    if (submitBtn.disabled) return;
+  form.addEventListener(
+    "submit",
+    async function (e) {
 
-    const error = validate();
-    if (error) {
-      showError(error);
-      return;
+      e.preventDefault();
+      clearError();
+
+      // =====================================
+      // 중복 제출 방지
+      // =====================================
+
+      if (
+        submitting ||
+        (isEdit && !productLoaded)
+      ) {
+        return;
+      }
+
+      // =====================================
+      // 필수 업무 검증
+      // =====================================
+
+      const error = validateRequired();
+
+      if (error) {
+        showError(error);
+        return;
+      }
+
+      // =====================================
+      // multipart/form-data 생성
+      // =====================================
+
+      const fd = new FormData(form);
+
+      // 입력한 원본 문자열 그대로 전송
+      fd.set(
+        "name",
+        $("name").value
+      );
+
+      fd.set(
+        "origin",
+        $("origin").value
+      );
+
+      fd.set(
+        "description",
+        $("description").value
+      );
+
+      // =====================================
+      // 선택 항목 처리
+      // =====================================
+
+      // 할인율 미입력 시 필드 생략
+      if (
+        $("discount_rate").value === ""
+      ) {
+        fd.delete("discount_rate");
+      }
+
+      // 대표 이미지 미선택 시 기존 이미지 유지
+      // 신규 등록은 위에서 필수 검사 완료
+      if (
+        $("thumbnail").files.length === 0
+      ) {
+        fd.delete("thumbnail");
+      }
+
+      // 상세 이미지 미선택 시 파일 파트 생략
+      if (
+        $("detail_images").files.length === 0
+      ) {
+        fd.delete("detail_images");
+      }
+
+      // =====================================
+      // 제출 처리
+      // =====================================
+
+      submitting = true;
+      submitBtn.disabled = true;
+
+      try {
+
+        let result;
+
+        // =====================================
+        // 기존 상품 수정
+        // =====================================
+
+        if (isEdit) {
+
+          result = await api.upload(
+            "PUT",
+            "/seller/products/" + productId,
+            fd
+          );
+
+        } else {
+
+          // =====================================
+          // 신규 상품 등록
+          // =====================================
+
+          result = await api.upload(
+            "POST",
+            "/seller/products",
+            fd
+          );
+
+        }
+
+        // =====================================
+        // API 성공 여부
+        // =====================================
+
+        if (
+          !result ||
+          result.code !== "ok"
+        ) {
+          throw new Error(
+            "상품 저장 API 응답 오류"
+          );
+        }
+
+        // =====================================
+        // 등록·수정 성공
+        // =====================================
+
+        if (isEdit) {
+
+          alert(
+            "상품이 수정되었습니다."
+          );
+
+        } else {
+
+          alert(
+            "상품이 등록되었습니다.\n" +
+            "관리자 검증 후 판매가 시작됩니다."
+          );
+
+        }
+
+        // 상품 관리 페이지로 이동
+        location.href = "products.jsp";
+
+      } catch (err) {
+
+        if (
+          !err ||
+          err.message !== "UNAUTHORIZED"
+        ) {
+
+          console.error(
+            "상품 저장 실패:",
+            err
+          );
+
+          showError(
+            isEdit
+              ? "상품 수정에 실패했습니다."
+              : "상품 등록에 실패했습니다."
+          );
+
+        }
+
+      } finally {
+
+        submitting = false;
+
+        submitBtn.disabled =
+          isEdit && !productLoaded;
+
+      }
+
     }
+  );
 
-    // 실제 multipart/form-data 전송
-    const fd = new FormData(form);
+  // =====================================
+  // 9. 등록·수정 모드 초기화
+  // =====================================
 
-    // 앞뒤 공백 제거
-    fd.set("name", $("name").value.trim());
-    fd.set("origin", $("origin").value.trim());
-    fd.set("description", $("description").value.trim());
+  if (isEdit) {
 
-    // 선택 항목의 빈 파일 파트는 보내지 않음
-    if ($("discount_rate").value.trim() === "") {
-      fd.delete("discount_rate");
-    }
-    if ($("detail_images").files.length === 0) {
-      fd.delete("detail_images");
-    }
-    if ($("thumbnail").files.length === 0) {
-      fd.delete("thumbnail");
-    }
+    $("pageTitle").innerHTML =
+      "상품 수정";
 
+    submitBtn.innerHTML = "수정";
     submitBtn.disabled = true;
 
-    try {
-      let result;
+    // 기존 상품 정보 조회
+    loadProduct(productId);
 
-      if (isEdit) {
-        // 실제 상품 수정 API
-        result = await api.upload(
-          "PUT",
-          "/seller/products/" + encodeURIComponent(productId),
-          fd
-        );
-      } else {
-        // 실제 상품 등록 API
-        result = await api.upload(
-          "POST",
-          "/seller/products",
-          fd
-        );
-      }
+  } else {
 
-      // HTTP 200이어도 code가 ok가 아니면 성공으로 보지 않음
-      if (!result || result.code !== "ok") {
-        throw new Error("상품 저장 API 응답 오류");
-      }
+    $("pageTitle").innerHTML =
+      "상품 등록";
 
-      if (isEdit) {
-        alert("상품이 수정되었습니다.");
-      } else {
-        alert("상품이 등록되었습니다.\n관리자 검증 후 판매가 시작됩니다.");
-      }
+    submitBtn.innerHTML = "등록";
 
-      location.href = "products.jsp";
+  }
 
-    } catch (err) {
-      if (err.message !== "UNAUTHORIZED") {
-        console.error("상품 저장 오류:", err);
-        showError(isEdit ? "상품 수정에 실패했습니다." : "상품 등록에 실패했습니다.");
-      }
-    } finally {
-      submitBtn.disabled = false;
-    }
-  });
 })();

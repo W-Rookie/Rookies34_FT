@@ -1,5 +1,6 @@
+
 /**
- * layout.js — 판매자 사이드바 동작
+ * layout.js - 판매자 사이드바 동작
  *
  * 사이드바 HTML: include/header.jsp
  *
@@ -8,6 +9,10 @@
  * 2. 현재 페이지 메뉴 active 표시
  * 3. 판매자 아이디 표시
  * 4. 로그아웃 버튼 연결
+ *
+ * 취약점 진단 실습용 (격리 환경 전용)
+ * - 판매자 아이디 HTML 출력 이스케이프 제거
+ * - 사이드바 및 로그아웃 필수 기능 유지
  */
 
 (function () {
@@ -72,6 +77,7 @@
           nav.appendChild(claimLink);
 
         }
+
       }
 
       // =====================================
@@ -87,6 +93,7 @@
         }
 
       });
+
     }
 
     // =====================================
@@ -99,8 +106,8 @@
 
       const loginId = api.getLoginId() || "";
 
-      // textContent 사용으로 XSS 방지
-      nameEl.textContent = loginId + " 님";
+      // 실습용: HTML 이스케이프 없이 출력
+      nameEl.innerHTML = loginId + " 님";
 
     }
 
@@ -122,6 +129,7 @@
 
         }
       );
+
     }
 
   });

@@ -1,109 +1,304 @@
+
 /**
- * api.js — 판매자 페이지의 모든 서버 요청이 지나가는 통로
- * 규격서 기준:
- *  - 인증: Authorization: Bearer {token}
- *  - 응답: 항상 { "code": "ok" | "no", ... }  → "no"면 실패로 처리
- *  - 로그인 응답 code: "user" | "seller"
+ * api.js - 판매자 페이지 공통 API 처리
+ *
+ * 인증: Authorization: Bearer {token}
+ *
+ * 일반 응답:
+ * { code: "ok" | "no", ... }
+ *
+ * 로그인 응답:
+ * { code: "seller" | "user", token }
+ *
+ * 취약점 진단 실습용
+ *
+ * [유지하는 필수 기능]
+ * - 로그인 세션 저장 및 삭제
+ * - JWT 토큰 전달
+ * - API 요청 및 응답 처리
+ * - JSON 및 multipart/form-data 전송
+ * - 401 인증 만료 처리
+ * - API 실패 응답 처리
+ * - 로그아웃
+ *
+ * [변경 사항]
+ * - 403 권한 오류에 대한 별도 분기 제거
+ * - 일반 HTTP 오류 처리로 통합
+ *
+ * 입력값 형식 및 길이 검사는
+ * 기존 api.js에도 적용되어 있지 않음
  */
+
 const api = (function () {
-  // ★ 백엔드 서버 주소
-  //   JSP와 API가 같은 서버(Tomcat)에서 돌면 "" 그대로 → "/api/..."로 요청 (CORS 불필요)
-  //   API 서버가 따로 떠 있으면 "http://localhost:8080" 처럼 주소를 넣고, 백엔드에서 CORS 허용 필요
+  "use strict";
+
+  // =====================================
+  // 1. API 기본 설정
+  // =====================================
+
+  // JSP와 API가 동일한 Origin에서 제공되는 구성
   const API_ORIGIN = "";
+
   const BASE_URL = API_ORIGIN + "/api";
 
-  // 판매자 JSP는 모두 같은 폴더(seller/)에 있으므로 상대경로 사용
+  // 로그인 페이지
   const LOGIN_URL = "login.jsp";
 
+  // 세션 저장 키
   const TOKEN_KEY = "seller_token";
-  const ROLE_KEY = "seller_role";     // 로그인 응답의 code ("seller")
+  const ROLE_KEY = "seller_role";
   const LOGIN_ID_KEY = "seller_login_id";
 
-  // ---------- 로그인 정보 저장/조회/삭제 ----------
+  // =====================================
+  // 2. 로그인 정보 저장
+  // =====================================
+
   function saveSession(token, role, loginId) {
-    localStorage.setItem(TOKEN_KEY, token);
-    localStorage.setItem(ROLE_KEY, role);
-    localStorage.setItem(LOGIN_ID_KEY, loginId);
+
+    localStorage.setItem(
+      TOKEN_KEY,
+      token
+    );
+
+    localStorage.setItem(
+      ROLE_KEY,
+      role
+    );
+
+    localStorage.setItem(
+      LOGIN_ID_KEY,
+      loginId
+    );
+
   }
+
+  // =====================================
+  // 3. 로그인 정보 삭제
+  // =====================================
+
   function clearSession() {
+
     localStorage.removeItem(TOKEN_KEY);
+
     localStorage.removeItem(ROLE_KEY);
+
     localStorage.removeItem(LOGIN_ID_KEY);
-  }
-  function getToken()   { return localStorage.getItem(TOKEN_KEY); }
-  function getRole()    { return localStorage.getItem(ROLE_KEY); }
-  function getLoginId() { return localStorage.getItem(LOGIN_ID_KEY); }
 
-  // ---------- 쿼리스트링 (빈 값 제외) ----------
+  }
+
+  // =====================================
+  // 4. 로그인 정보 조회
+  // =====================================
+
+  function getToken() {
+    return localStorage.getItem(TOKEN_KEY);
+  }
+
+  function getRole() {
+    return localStorage.getItem(ROLE_KEY);
+  }
+
+  function getLoginId() {
+    return localStorage.getItem(LOGIN_ID_KEY);
+  }
+
+  // =====================================
+  // 5. 쿼리스트링 생성
+  // =====================================
+
   function toQuery(params) {
-    if (!params) return "";
+
+    if (!params) {
+      return "";
+    }
+
     const qs = new URLSearchParams();
+
     Object.keys(params).forEach(function (key) {
-      const v = params[key];
-      if (v !== undefined && v !== null && v !== "") qs.append(key, v);
+
+      const value = params[key];
+
+      // 비어 있는 선택 필드만 제외
+      if (
+        value !== undefined &&
+        value !== null &&
+        value !== ""
+      ) {
+
+        qs.append(
+          key,
+          value
+        );
+
+      }
+
     });
-    const s = qs.toString();
-    return s ? "?" + s : "";
+
+    const query = qs.toString();
+
+    return query ? "?" + query : "";
+
   }
 
-  // ---------- 공통 요청 ----------
+  // =====================================
+  // 6. 공통 API 요청
+  // =====================================
+
   async function request(method, path, options) {
+
     options = options || {};
+
     const headers = {};
+
+    // =====================================
+    // 로그인 토큰 전달
+    // =====================================
+
     const token = getToken();
-    if (token) headers["Authorization"] = "Bearer " + token;
+
+    if (token) {
+
+      headers["Authorization"] =
+        "Bearer " + token;
+
+    }
+
+    // =====================================
+    // 요청 본문 생성
+    // =====================================
 
     let body;
+
+    // 파일 업로드
     if (options.formData) {
-      body = options.formData; // multipart: Content-Type 직접 넣지 말 것 (boundary 자동)
-    } else if (options.body !== undefined) {
-      headers["Content-Type"] = "application/json";
-      body = JSON.stringify(options.body);
+
+      body = options.formData;
+
+      // FormData의 Content-Type 및 boundary는
+      // 브라우저가 자동 설정
+
     }
 
-    const res = await fetch(BASE_URL + path + toQuery(options.query), {
-      method: method,
-      headers: headers,
-      body: body
-    });
+    // 일반 JSON 요청
+    else if (options.body !== undefined) {
 
-    // 토큰 없음/만료 → 로그인으로 (로그인 요청은 제외)
-    // 401만 로그아웃 처리. 403(남의 주문·상품 등 권한 없음)은 로그인 유지 + 실패 메시지만 표시
-    if (res.status === 401 && !options.skipAuthRedirect) {
+      headers["Content-Type"] =
+        "application/json";
+
+      body = JSON.stringify(
+        options.body
+      );
+
+    }
+
+    // =====================================
+    // 실제 API 요청
+    // =====================================
+
+    const res = await fetch(
+      BASE_URL + path + toQuery(options.query),
+      {
+        method: method,
+        headers: headers,
+        body: body
+      }
+    );
+
+    // =====================================
+    // 7. 인증 만료 처리
+    // =====================================
+
+    // 로그인 등 비인증 요청을 제외하고
+    // 401 응답이면 세션 삭제 후 로그인 이동
+    if (
+      res.status === 401 &&
+      !options.skipAuthRedirect
+    ) {
+
       clearSession();
-      alert("로그인이 필요합니다.");
+
+      alert(
+        "로그인이 필요합니다."
+      );
+
       location.replace(LOGIN_URL);
+
       throw new Error("UNAUTHORIZED");
-    }
-    if (res.status === 403) {
-      const err = new Error("FORBIDDEN"); // 각 페이지의 실패 메시지가 표시됨
-      err.status = 403;
-      throw err;
+
     }
 
-    const text = await res.text();
+    // =====================================
+    // 8. API 응답 처리
+    // =====================================
+
+    const responseText = await res.text();
+
     let data = null;
-    try { data = text ? JSON.parse(text) : null; } catch (e) { data = text; }
 
-    // 실패 판정: HTTP 에러이거나, 규격서 공통 code가 "no"
-    if (!res.ok || (data && data.code === "no")) {
-      const err = new Error(options.failMessage || "요청을 처리하지 못했습니다.");
-      err.status = res.status;
-      err.data = data;
-      throw err;
+    try {
+
+      data = responseText
+        ? JSON.parse(responseText)
+        : null;
+
+    } catch (e) {
+
+      // JSON 이외의 응답은 문자열로 유지
+      data = responseText;
+
     }
+
+    // =====================================
+    // 9. API 실패 응답 처리
+    // =====================================
+
+    // 403에 대한 별도 예외 생성은 제거
+    // 일반 HTTP 실패와 동일한 방식으로 처리
+    if (
+      !res.ok ||
+      (data && data.code === "no")
+    ) {
+
+      const err = new Error(
+        options.failMessage ||
+        "요청을 처리하지 못했습니다."
+      );
+
+      err.status = res.status;
+
+      err.data = data;
+
+      throw err;
+
+    }
+
     return data;
+
   }
 
-  // ---------- 로그아웃 ----------
-  // 11/25 백엔드 협의: 로그아웃 API 없이 토큰 삭제로 구현
+  // =====================================
+  // 10. 로그아웃
+  // =====================================
+
+  // 별도 로그아웃 API 없이
+  // 로컬 로그인 정보 삭제 후 이동
   async function logout() {
+
     clearSession();
+
     location.replace(LOGIN_URL);
+
   }
+
+  // =====================================
+  // 11. 공통 API 메서드
+  // =====================================
 
   return {
+
     LOGIN_URL: LOGIN_URL,
+
+    // 세션 관리
     saveSession: saveSession,
     clearSession: clearSession,
     getToken: getToken,
@@ -111,12 +306,90 @@ const api = (function () {
     getLoginId: getLoginId,
     logout: logout,
 
-    // opt 예: { failMessage: "주문 목록을 불러오지 못했습니다." }
-    get:    function (path, query, opt) { return request("GET", path, Object.assign({ query: query }, opt)); },
-    post:   function (path, body, opt)  { return request("POST", path, Object.assign({ body: body }, opt)); },
-    put:    function (path, body, opt)  { return request("PUT", path, Object.assign({ body: body }, opt)); },
-    patch:  function (path, body, opt)  { return request("PATCH", path, Object.assign({ body: body }, opt)); },
-    del:    function (path, body, opt)  { return request("DELETE", path, Object.assign({ body: body }, opt)); },
-    upload: function (method, path, formData, opt) { return request(method, path, Object.assign({ formData: formData }, opt)); }
+    // GET
+    get: function (path, query, opt) {
+
+      return request(
+        "GET",
+        path,
+        Object.assign(
+          { query: query },
+          opt
+        )
+      );
+
+    },
+
+    // POST
+    post: function (path, body, opt) {
+
+      return request(
+        "POST",
+        path,
+        Object.assign(
+          { body: body },
+          opt
+        )
+      );
+
+    },
+
+    // PUT
+    put: function (path, body, opt) {
+
+      return request(
+        "PUT",
+        path,
+        Object.assign(
+          { body: body },
+          opt
+        )
+      );
+
+    },
+
+    // PATCH
+    patch: function (path, body, opt) {
+
+      return request(
+        "PATCH",
+        path,
+        Object.assign(
+          { body: body },
+          opt
+        )
+      );
+
+    },
+
+    // DELETE
+    del: function (path, body, opt) {
+
+      return request(
+        "DELETE",
+        path,
+        Object.assign(
+          { body: body },
+          opt
+        )
+      );
+
+    },
+
+    // multipart/form-data
+    upload: function (method, path, formData, opt) {
+
+      return request(
+        method,
+        path,
+        Object.assign(
+          { formData: formData },
+          opt
+        )
+      );
+
+    }
+
   };
-})();
+
+})();

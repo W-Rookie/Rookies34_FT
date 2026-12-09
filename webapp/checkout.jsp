@@ -37,7 +37,7 @@
           <label><input type="radio" name="payment_method" value="BANK_TRANSFER"> 계좌이체</label>
           <label><input type="radio" name="payment_method" value="VIRTUAL_ACCOUNT"> 가상계좌</label>
         </div>
-        <p class="hint">교육용 모의 결제입니다. 실제 결제는 이루어지지 않습니다.</p>
+        <p class="hint">포트원 테스트 결제입니다(카카오페이 테스트 결제창). 실제 결제는 이루어지지 않습니다.</p>
       </div>
       <aside class="summary">
         <p><span>주문금액</span><span id="amt-base">0원</span></p>
@@ -49,9 +49,23 @@
         <button class="btn btn-primary btn-block" type="submit">결제하기</button>
       </aside>
     </form></main>
+  <!-- 결제중 창: 포트원 결제창 아래에 깔림. 결제창을 닫으면 재결제 / 결제 취소 -->
+  <div id="pay-modal" class="pay-modal" hidden>
+    <div class="pay-modal-box" role="dialog" aria-modal="true" aria-labelledby="pay-modal-title">
+      <p class="pay-modal-title" id="pay-modal-title">결제중입니다</p>
+      <p class="hint" id="pay-modal-msg"></p>
+      <div class="btn-row">
+        <button type="button" class="btn" id="pay-cancel">결제 취소</button>
+        <button type="button" class="btn btn-primary" id="pay-retry">재결제</button>
+      </div>
+    </div>
+  </div>
+
   <%@ include file="WEB-INF/jsp/common/footer.jsp" %>
 
   <%@ include file="WEB-INF/jsp/common/scripts.jsp" %>
+  <!-- 포트원 V2 브라우저 SDK (테스트 결제) -->
+  <script src="https://cdn.portone.io/v2/browser-sdk.js"></script>
   <script src="js/pages/checkout.js"></script>
 </body>
 </html>
