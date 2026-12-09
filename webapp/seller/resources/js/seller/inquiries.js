@@ -186,6 +186,11 @@
     $("answerMsg").innerHTML = "";
 
     $("answer").disabled = false;
+    $("answer").hidden = false;
+
+    $("existingAnswer").hidden = true;
+    $("existingAnswer").textContent = "";
+
     $("answerBtn").disabled = false;
 
     selectedInquiry = null;
@@ -231,14 +236,17 @@
     $("answerLen").innerHTML =
       String($("answer").value.length);
 
-    // 기존 답변 안내 메시지
-    $("existingAnswer").hidden =
-      !answered || savedAnswer !== "";
+    // 기존 답변 표시
+    // 격리된 취약점 진단 실습 환경 전용
+    $("existingAnswer").hidden = !answered;
 
-    $("existingAnswer").innerHTML =
-      answered && savedAnswer === ""
-        ? "기존 답변 내용이 없습니다."
-        : "";
+    $("existingAnswer").innerHTML = answered
+      ? (savedAnswer || "기존 답변 내용이 없습니다.")
+      : "";
+
+    // 답변 완료 시 출력 영역 사용
+    // 미답변 상태에서만 입력창 표시
+    $("answer").hidden = answered;
 
     // 답변 완료 여부에 따른 업무 처리
     $("answer").disabled = answered;
