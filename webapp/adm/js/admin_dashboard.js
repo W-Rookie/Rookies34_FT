@@ -36,241 +36,611 @@ const OPTION_LABELS = {
     ETC: "기타"
 };
 
-const field = (name, label, options = {}) => ({ name, label, ...options });
-const number = (name, label, options = {}) =>
-    field(name, label, { type: "number", ...options });
-const choice = (name, label, choices, options = {}) =>
-    field(name, label, { choices: choices.split(" "), ...options });
-const action = (label, method, path, fields, implemented = false, bodyFormat = "json", fixedBody = {}) =>
-    ({ label, method, path, fields, implemented, bodyFormat, fixedBody });
+const field = (name, label, options = {}) => ({
+    name,
+    label,
+    ...options
+});
 
-const optional = { required: false };
-const id = (name, label) => number(name, label, { min: 1, path: true });
-const decision = () => choice("decision", "처리", "APPROVE REJECT");
+const number = (name, label, options = {}) =>
+    field(name, label, {
+        type: "number",
+        ...options
+    });
+
+const choice = (name, label, choices, options = {}) =>
+    field(name, label, {
+        choices: choices.split(" "),
+        ...options
+    });
+
+const action = (
+    label,
+    method,
+    path,
+    fields,
+    implemented = false,
+    bodyFormat = "json",
+    fixedBody = {}
+) => ({
+    label,
+    method,
+    path,
+    fields,
+    implemented,
+    bodyFormat,
+    fixedBody
+});
+
+const optional = {
+    required: false
+};
+
+const id = (name, label) =>
+    number(name, label, {
+        min: 1,
+        path: true
+    });
+
+const decision = () =>
+    choice("decision", "처리", "APPROVE REJECT");
 
 const menus = {
     users: [
-        action("회원 목록 조회·검색", "GET", "/users", [
-            field("keyword", "아이디 또는 이름", optional),
-            choice("role", "회원 구분", "BUYER SELLER", optional),
-            choice(
-                "status",
-                "현재 상태",
-                "ACTIVE SUSPENDED WITHDRAWN PENDING APPROVED REJECTED",
-                optional
-            ),
-            number("page", "페이지", { ...optional, min: 1, defaultValue: 1 })
-        ], true),
-        action("회원 상태 변경", "PATCH", "/users/{userId}/status", [
-            field("userId", "회원 ID", { path: true }),
-            choice("status", "변경할 상태", "ACTIVE SUSPENDED"),
-            field("memo", "사유", { ...optional, maxLength: 200 })
-        ], true)
+        action(
+            "회원 목록 조회·검색",
+            "GET",
+            "/users",
+            [
+                field("keyword", "아이디 또는 이름", optional),
+                choice("role", "회원 구분", "BUYER SELLER", optional),
+                choice(
+                    "status",
+                    "현재 상태",
+                    "ACTIVE SUSPENDED WITHDRAWN PENDING APPROVED REJECTED",
+                    optional
+                ),
+                number("page", "페이지", {
+                    ...optional,
+                    min: 1,
+                    defaultValue: 1
+                })
+            ],
+            true
+        ),
+        action(
+            "회원 상태 변경",
+            "PATCH",
+            "/users/{userId}/status",
+            [
+                field("userId", "회원 ID", {
+                    path: true
+                }),
+                choice(
+                    "status",
+                    "변경할 상태",
+                    "ACTIVE SUSPENDED"
+                ),
+                field("memo", "사유", {
+                    ...optional,
+                    maxLength: 200
+                })
+            ],
+            true
+        )
     ],
+
     sellers: [
-        action("입점 신청 목록 조회", "GET", "/users", [
-            field("keyword", "판매자 ID 또는 이름", optional),
-            number("page", "페이지", { ...optional, min: 1, defaultValue: 1 })
-        ], true, "json", { role: "SELLER", status: "PENDING" }),
-        action("입점 신청 승인·반려", "PATCH", "/sellers/{sellerId}/approval", [
-            field("sellerId", "판매자 ID", { path: true }),
-            decision(),
-            field("reject_reason", "반려 사유", {
-                when: ["decision", "REJECT"]
-            })
-        ], true)
+        action(
+            "입점 신청 목록 조회",
+            "GET",
+            "/users",
+            [
+                field(
+                    "keyword",
+                    "판매자 ID 또는 이름",
+                    optional
+                ),
+                number("page", "페이지", {
+                    ...optional,
+                    min: 1,
+                    defaultValue: 1
+                })
+            ],
+            true,
+            "json",
+            {
+                role: "SELLER",
+                status: "PENDING"
+            }
+        ),
+        action(
+            "입점 신청 승인·반려",
+            "PATCH",
+            "/sellers/{sellerId}/approval",
+            [
+                field("sellerId", "판매자 ID", {
+                    path: true
+                }),
+                decision(),
+                field("reject_reason", "반려 사유", {
+                    when: ["decision", "REJECT"]
+                })
+            ],
+            true
+        )
     ],
+
     products: [
-        action("상품 목록 조회", "GET", "/products", [
-            choice("status", "상품 상태", "PENDING APPROVED REJECTED WITHDRAWN", {
-                ...optional,
-                labels: {
-                    PENDING: "승인 대기",
-                    APPROVED: "승인 완료",
-                    REJECTED: "반려",
-                    WITHDRAWN: "철회됨"
-                }
-            }),
-            number("page", "페이지", { ...optional, min: 1, defaultValue: 1 })
-        ], true),
-        action("상품 상세 조회", "GET", "/products/{productId}", [
-            id("productId", "상품 ID")
-        ], true),
-        action("상품 승인", "PATCH", "/products/{productId}/approval", [
-            id("productId", "상품 ID")
-        ], true, "json", { decision: "APPROVE" }),
-        action("상품 반려", "PATCH", "/products/{productId}/approval", [
-            id("productId", "상품 ID")
-        ], true, "json", { decision: "REJECT" }),
-        action("상품 철회", "PATCH", "/products/{productId}/approval", [
-            id("productId", "상품 ID")
-        ], true, "json", { decision: "WITHDRAW" })
+        action(
+            "상품 목록 조회",
+            "GET",
+            "/products",
+            [
+                choice(
+                    "status",
+                    "상품 상태",
+                    "PENDING APPROVED REJECTED WITHDRAWN",
+                    {
+                        ...optional,
+                        labels: {
+                            PENDING: "승인 대기",
+                            APPROVED: "승인 완료",
+                            REJECTED: "반려",
+                            WITHDRAWN: "철회됨"
+                        }
+                    }
+                ),
+                number("page", "페이지", {
+                    ...optional,
+                    min: 1,
+                    defaultValue: 1
+                })
+            ],
+            true
+        ),
+        action(
+            "상품 상세 조회",
+            "GET",
+            "/products/{productId}",
+            [
+                id("productId", "상품 ID")
+            ],
+            true
+        ),
+        action(
+            "상품 승인",
+            "PATCH",
+            "/products/{productId}/approval",
+            [
+                id("productId", "상품 ID")
+            ],
+            true,
+            "json",
+            {
+                decision: "APPROVE"
+            }
+        ),
+        action(
+            "상품 반려",
+            "PATCH",
+            "/products/{productId}/approval",
+            [
+                id("productId", "상품 ID")
+            ],
+            true,
+            "json",
+            {
+                decision: "REJECT"
+            }
+        ),
+        action(
+            "상품 철회",
+            "PATCH",
+            "/products/{productId}/approval",
+            [
+                id("productId", "상품 ID")
+            ],
+            true,
+            "json",
+            {
+                decision: "WITHDRAW"
+            }
+        )
     ],
+
     catalog: [
-        action("카테고리 목록 조회", "GET", "/api/categories", [], true),
-        action("카테고리 등록", "POST", "/categories", [
-            field("name", "카테고리명", { maxLength: 20 }),
-            number("parent_id", "상위 카테고리 ID", {
-                ...optional,
-                min: 1
-            })
-        ], true),
-        action("카테고리 수정", "PUT", "/categories/{categoryId}", [
-            id("categoryId", "카테고리 ID"),
-            field("name", "카테고리명", { maxLength: 20 }),
-            number("parent_id", "상위 카테고리 ID", {
-                ...optional,
-                min: 1
-            })
-        ], true),
-        action("베스트·세일·신상·특가 상품 지정·해제", "PUT", "/curations", [
-            choice("curation", "지정할 목록", "BEST SALE NEW_ARRIVAL BENEFIT REMOVE", {
-                labels: {
-                    BEST: "베스트",
-                    SALE: "세일",
-                    NEW_ARRIVAL: "신상",
-                    BENEFIT: "특가",
-                    REMOVE: "지정 해제"
-                }
-            }),
-            field("product_ids", "상품 ID 목록 (쉼표로 구분)", {
-                type: "ids"
-            })
-        ], true)
+        action(
+            "카테고리 목록 조회",
+            "GET",
+            "/api/categories",
+            [],
+            true
+        ),
+        action(
+            "카테고리 등록",
+            "POST",
+            "/categories",
+            [
+                field("name", "카테고리명", {
+                    maxLength: 20
+                }),
+                number("parent_id", "상위 카테고리 ID", {
+                    ...optional,
+                    min: 1
+                })
+            ],
+            true
+        ),
+        action(
+            "카테고리 수정",
+            "PUT",
+            "/categories/{categoryId}",
+            [
+                id("categoryId", "카테고리 ID"),
+                field("name", "카테고리명", {
+                    maxLength: 20
+                }),
+                number("parent_id", "상위 카테고리 ID", {
+                    ...optional,
+                    min: 1
+                })
+            ],
+            true
+        ),
+        action(
+            "베스트·세일·신상·특가 상품 지정·해제",
+            "PUT",
+            "/curations",
+            [
+                choice(
+                    "curation",
+                    "지정할 목록",
+                    "BEST SALE NEW_ARRIVAL BENEFIT REMOVE",
+                    {
+                        labels: {
+                            BEST: "베스트",
+                            SALE: "세일",
+                            NEW_ARRIVAL: "신상",
+                            BENEFIT: "특가",
+                            REMOVE: "지정 해제"
+                        }
+                    }
+                ),
+                field(
+                    "product_ids",
+                    "상품 ID 목록 (쉼표로 구분)",
+                    {
+                        type: "ids"
+                    }
+                )
+            ],
+            true
+        )
     ],
+
     orders: [
-        action("전체 주문 조회", "GET", "/orders", [
-            field("date_from", "시작일", {
-                ...optional,
-                type: "date"
-            }),
-            field("date_to", "종료일", {
-                ...optional,
-                type: "date"
-            }),
-            choice(
-                "status",
-                "주문 상품 상태",
-                "PAID SHIPPING COMPLETED CANCELED",
-                optional
-            ),
-            field("seller_id", "판매자 아이디", optional),
-            number("page", "페이지", { ...optional, min: 1, defaultValue: 1 })
-        ], true)
+        action(
+            "전체 주문 조회",
+            "GET",
+            "/orders",
+            [
+                field("date_from", "시작일", {
+                    ...optional,
+                    type: "date"
+                }),
+                field("date_to", "종료일", {
+                    ...optional,
+                    type: "date"
+                }),
+                choice(
+                    "status",
+                    "주문 상품 상태",
+                    "PAID SHIPPING COMPLETED CANCELED",
+                    optional
+                ),
+                field(
+                    "seller_id",
+                    "판매자 아이디",
+                    optional
+                ),
+                number("page", "페이지", {
+                    ...optional,
+                    min: 1,
+                    defaultValue: 1
+                })
+            ],
+            true
+        )
     ],
+
     settlements: [
-        action("정산 내역 조회", "GET", "/settlements", [
-            field("seller_id", "판매자 아이디", optional),
-            choice("status", "정산 상태", "PENDING COMPLETED CANCELED", {
-                ...optional,
-                labels: {
-                    PENDING: "보류 중",
-                    COMPLETED: "완료됨",
-                    CANCELED: "취소됨"
-                }
-            }),
-            field("date_from", "시작일", { ...optional, type: "date" }),
-            field("date_to", "종료일", { ...optional, type: "date" }),
-            number("page", "페이지", { ...optional, min: 1, defaultValue: 1 })
-        ], true),
-        action("출금 신청 내역 조회", "GET", "/withdrawals", [
-            field("seller_id", "판매자 아이디", optional),
-            choice("status", "처리 상태", "REQUESTED APPROVED REJECTED", {
-                ...optional,
-                labels: {
-                    REQUESTED: "요청됨",
-                    APPROVED: "승인됨",
-                    REJECTED: "거절됨"
-                }
-            }),
-            field("date_from", "시작일", { ...optional, type: "date" }),
-            field("date_to", "종료일", { ...optional, type: "date" }),
-            number("page", "페이지", { ...optional, min: 1, defaultValue: 1 })
-        ], true),
+        action(
+            "정산 내역 조회",
+            "GET",
+            "/settlements",
+            [
+                field(
+                    "seller_id",
+                    "판매자 아이디",
+                    optional
+                ),
+                choice(
+                    "status",
+                    "정산 상태",
+                    "PENDING COMPLETED CANCELED",
+                    {
+                        ...optional,
+                        labels: {
+                            PENDING: "보류 중",
+                            COMPLETED: "완료됨",
+                            CANCELED: "취소됨"
+                        }
+                    }
+                ),
+                field("date_from", "시작일", {
+                    ...optional,
+                    type: "date"
+                }),
+                field("date_to", "종료일", {
+                    ...optional,
+                    type: "date"
+                }),
+                number("page", "페이지", {
+                    ...optional,
+                    min: 1,
+                    defaultValue: 1
+                })
+            ],
+            true
+        ),
+        action(
+            "출금 신청 내역 조회",
+            "GET",
+            "/withdrawals",
+            [
+                field(
+                    "seller_id",
+                    "판매자 아이디",
+                    optional
+                ),
+                choice(
+                    "status",
+                    "처리 상태",
+                    "REQUESTED APPROVED REJECTED",
+                    {
+                        ...optional,
+                        labels: {
+                            REQUESTED: "요청됨",
+                            APPROVED: "승인됨",
+                            REJECTED: "거절됨"
+                        }
+                    }
+                ),
+                field("date_from", "시작일", {
+                    ...optional,
+                    type: "date"
+                }),
+                field("date_to", "종료일", {
+                    ...optional,
+                    type: "date"
+                }),
+                number("page", "페이지", {
+                    ...optional,
+                    min: 1,
+                    defaultValue: 1
+                })
+            ],
+            true
+        ),
         action(
             "수수료율 설정",
             "PATCH",
             "/sellers/{sellerId}/commission-rate",
             [
-                field("sellerId", "판매자 ID", { path: true }),
-                number("commission_rate", "수수료율 (0~1, 예: 0.1 = 10%)", {
-                    min: 0,
-                    max: 1,
-                    step: 0.0001
+                field("sellerId", "판매자 ID", {
+                    path: true
+                }),
+                number(
+                    "commission_rate",
+                    "수수료율 (0~1, 예: 0.1 = 10%)",
+                    {
+                        min: 0,
+                        max: 1,
+                        step: 0.0001
+                    }
+                )
+            ],
+            true
+        ),
+        action(
+            "정산 확정·반려",
+            "PATCH",
+            "/settlements/{settlementId}",
+            [
+                id("settlementId", "정산 ID"),
+                choice(
+                    "decision",
+                    "처리",
+                    "COMPLETED CANCELED",
+                    {
+                        labels: {
+                            COMPLETED: "확정 (완료됨)",
+                            CANCELED: "반려 (취소됨)"
+                        }
+                    }
+                )
+            ],
+            true
+        ),
+        action(
+            "출금 승인·반려",
+            "PATCH",
+            "/withdrawals/{withdrawalId}",
+            [
+                id("withdrawalId", "출금 신청 ID"),
+                choice(
+                    "decision",
+                    "처리",
+                    "APPROVED REJECTED",
+                    {
+                        labels: {
+                            APPROVED: "승인 (승인됨)",
+                            REJECTED: "반려 (거절됨)"
+                        }
+                    }
+                )
+            ],
+            true
+        )
+    ],
+
+    coupons: [
+        action(
+            "쿠폰 목록 조회",
+            "GET",
+            "/coupons",
+            [
+                number("page", "페이지", {
+                    ...optional,
+                    min: 1,
+                    defaultValue: 1
+                }),
+                field("date_from", "시작일", {
+                    ...optional,
+                    type: "date"
+                }),
+                field("date_to", "종료일", {
+                    ...optional,
+                    type: "date"
                 })
             ],
             true
         ),
-        action("정산 확정·반려", "PATCH", "/settlements/{settlementId}", [
-            id("settlementId", "정산 ID"),
-            choice("decision", "처리", "COMPLETED CANCELED", {
-                labels: {
-                    COMPLETED: "확정 (완료됨)",
-                    CANCELED: "반려 (취소됨)"
-                }
-            })
-        ], true),
-        action("출금 승인·반려", "PATCH", "/withdrawals/{withdrawalId}", [
-            id("withdrawalId", "출금 신청 ID"),
-            choice("decision", "처리", "APPROVED REJECTED", {
-                labels: {
-                    APPROVED: "승인 (승인됨)",
-                    REJECTED: "반려 (거절됨)"
-                }
-            })
-        ], true)
+        action(
+            "쿠폰 생성",
+            "POST",
+            "/coupons",
+            [
+                field("coupon_name", "쿠폰명", {
+                    maxLength: 30
+                }),
+                choice(
+                    "discount_type",
+                    "할인 방식",
+                    "AMOUNT PERCENT"
+                ),
+                number(
+                    "discount_value",
+                    "할인 값 (금액은 원, 비율은 1~100)"
+                ),
+                number(
+                    "min_order_amount",
+                    "최소 주문 금액",
+                    {
+                        ...optional,
+                        min: 0
+                    }
+                ),
+                field("valid_from", "사용 시작일", {
+                    type: "date"
+                }),
+                field("valid_to", "사용 종료일", {
+                    type: "date"
+                })
+            ],
+            true
+        ),
+        action(
+            "쿠폰 발급",
+            "POST",
+            "/coupons/{coupon_id}",
+            [
+                id("coupon_id", "쿠폰 ID"),
+                field(
+                    "target_user_ids",
+                    "대상 회원 아이디 (쉼표로 구분)",
+                    {
+                        type: "stringList"
+                    }
+                )
+            ],
+            true
+        )
     ],
-    coupons: [
-        action("쿠폰 목록 조회", "GET", "/coupons", [
-            number("page", "페이지", { ...optional, min: 1, defaultValue: 1 }),
-            field("date_from", "시작일", { ...optional, type: "date" }),
-            field("date_to", "종료일", { ...optional, type: "date" })
-    ], true),
-        action("쿠폰 생성", "POST", "/coupons", [
-            field("coupon_name", "쿠폰명", { maxLength: 30 }),
-            choice("discount_type", "할인 방식", "AMOUNT PERCENT"),
-            number("discount_value", "할인 값 (금액은 원, 비율은 1~100)"),
-            number("min_order_amount", "최소 주문 금액", {
-                ...optional,
-                min: 0
-            }),
-            field("valid_from", "사용 시작일", { type: "date" }),
-            field("valid_to", "사용 종료일", { type: "date" })
-        ], true),
-        action("쿠폰 발급", "POST", "/coupons/{coupon_id}", [
-            id("coupon_id", "쿠폰 ID"),
-            field(
-                "target_user_ids",
-                "대상 회원 아이디 (쉼표로 구분)",
-                { type: "stringList" }
-            )
-        ], true)
-    ],
+
     inquiries: [
-        action("1:1 문의 목록 조회", "GET", "/inquiries", [
-            number("page", "페이지", { ...optional, min: 1, defaultValue: 1 })
-        ], true),
-        action("문의 답변 등록", "POST", "/inquiries/{inquiryId}/answer", [
-            id("inquiryId", "문의 ID"),
-            field("answer", "답변 내용", {
-                type: "textarea",
-                maxLength: 2000
-            })
-        ], true)
+        action(
+            "1:1 문의 목록 조회",
+            "GET",
+            "/inquiries",
+            [
+                number("page", "페이지", {
+                    ...optional,
+                    min: 1,
+                    defaultValue: 1
+                })
+            ],
+            true
+        ),
+        action(
+            "문의 답변 등록",
+            "POST",
+            "/inquiries/{inquiryId}/answer",
+            [
+                id("inquiryId", "문의 ID"),
+                field("answer", "답변 내용", {
+                    type: "textarea",
+                    maxLength: 2000
+                })
+            ],
+            true
+        )
     ],
+
     posts: [
-        action("공지사항·FAQ 작성", "POST", "/posts", [
-            choice("board_type", "게시판", "NOTICE FAQ"),
-            field("title", "제목 또는 질문", { maxLength: 100 }),
-            field("content", "내용 또는 답변", { type: "textarea" }),
-            choice(
-                "faq_category",
-                "FAQ 분류",
-                "MEMBER ORDER DELIVERY CANCEL COUPON ETC",
-                { when: ["board_type", "FAQ"] }
-            ),
-            field("is_pinned", "상단 고정", { type: "checkbox" })
-        ], true)
+        action(
+            "공지사항·FAQ 작성",
+            "POST",
+            "/posts",
+            [
+                choice(
+                    "board_type",
+                    "게시판",
+                    "NOTICE FAQ"
+                ),
+                field(
+                    "title",
+                    "제목 또는 질문",
+                    {
+                        maxLength: 100
+                    }
+                ),
+                field(
+                    "content",
+                    "내용 또는 답변",
+                    {
+                        type: "textarea"
+                    }
+                ),
+                choice(
+                    "faq_category",
+                    "FAQ 분류",
+                    "MEMBER ORDER DELIVERY CANCEL COUPON ETC",
+                    {
+                        when: ["board_type", "FAQ"]
+                    }
+                ),
+                field(
+                    "is_pinned",
+                    "상단 고정",
+                    {
+                        type: "checkbox"
+                    }
+                )
+            ],
+            true
+        )
     ]
 };
 
@@ -283,6 +653,7 @@ const LIST_VIEWS = {
             ["상위 카테고리 ID", "parent_id"]
         ]
     },
+
     "/products": {
         key: "products",
         columns: [
@@ -295,6 +666,7 @@ const LIST_VIEWS = {
             ["등록일", "created_at"]
         ]
     },
+
     "/users": {
         key: "users",
         columns: [
@@ -306,6 +678,7 @@ const LIST_VIEWS = {
             ["가입일", "created_at"]
         ]
     },
+
     "/orders": {
         key: "orders",
         columns: [
@@ -316,6 +689,7 @@ const LIST_VIEWS = {
             ["결제 금액", "total_amount", "money"]
         ]
     },
+
     "/settlements": {
         key: "revenues",
         columns: [
@@ -329,6 +703,7 @@ const LIST_VIEWS = {
             ["주문일", "created_at"]
         ]
     },
+
     "/withdrawals": {
         key: "withdrawals",
         columns: [
@@ -340,6 +715,7 @@ const LIST_VIEWS = {
             ["처리일", "processed_at"]
         ]
     },
+
     "/coupons": {
         key: "coupons",
         columns: [
@@ -351,6 +727,7 @@ const LIST_VIEWS = {
             ["사용 종료일", "valid_to"]
         ]
     },
+
     "/inquiries": {
         key: "inquiries",
         columns: [
@@ -367,6 +744,7 @@ const LIST_VIEWS = {
 const menuButtons = document.querySelectorAll(
     "#admin-menu button[data-menu]"
 );
+
 const title = document.querySelector("#section-title");
 const actionSelect = document.querySelector("#action-select");
 const form = document.querySelector("#admin-form");
@@ -375,29 +753,180 @@ const message = document.querySelector("#admin-message");
 const sendButton = document.querySelector("#send-button");
 const listResults = document.querySelector("#admin-list-results");
 
+const sidebarActionGroups = new Map();
+
 let selectedActions = [];
 let selectedAction;
 let selectedMenuName = "";
 let inputs = [];
 let queryVersion = 0;
 
-function selectMenu(button) {
+function installAdminUxStyles() {
+    const style = document.createElement("style");
+
+    style.textContent = `
+        .admin-sidebar-actions {
+            display: grid;
+            gap: 4px;
+            margin: 4px 0 12px;
+            padding-left: 14px;
+        }
+
+        .admin-sidebar-actions[hidden] {
+            display: none;
+        }
+
+        .admin-sidebar-action {
+            width: 100%;
+            padding: 7px 10px;
+            border: 0;
+            border-left: 2px solid transparent;
+            background: transparent;
+            color: inherit;
+            text-align: left;
+            cursor: pointer;
+        }
+
+        .admin-sidebar-action:hover,
+        .admin-sidebar-action[aria-pressed="true"] {
+            border-left-color: currentColor;
+            background: rgba(128, 0, 128, 0.08);
+            font-weight: 700;
+        }
+
+        .admin-pagination {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            align-items: center;
+            justify-content: center;
+            margin-top: 18px;
+        }
+
+        .admin-page-button {
+            min-width: 36px;
+            min-height: 36px;
+            padding: 6px 10px;
+            border: 1px solid #d8d8d8;
+            border-radius: 4px;
+            background: #fff;
+            cursor: pointer;
+        }
+
+        .admin-page-button[aria-current="page"] {
+            border-color: #690080;
+            background: #690080;
+            color: #fff;
+            font-weight: 700;
+        }
+
+        .admin-page-button:disabled {
+            cursor: default;
+            opacity: 0.45;
+        }
+    `;
+
+    document.head.append(style);
+}
+
+function buildSidebarActions() {
+    for (const menuButton of menuButtons) {
+        const menuName = menuButton.dataset.menu;
+        const menuActions = menus[menuName];
+
+        if (!Array.isArray(menuActions)) {
+            continue;
+        }
+
+        const group = document.createElement("div");
+
+        group.className = "admin-sidebar-actions";
+        group.hidden = true;
+        group.id = `sidebar-actions-${menuName}`;
+
+        for (const [index, item] of menuActions.entries()) {
+            const button = document.createElement("button");
+
+            button.type = "button";
+            button.className = "admin-sidebar-action";
+            button.textContent = item.label;
+            button.dataset.actionIndex = String(index);
+            button.setAttribute("aria-pressed", "false");
+
+            button.addEventListener("click", function () {
+                if (selectedMenuName !== menuName) {
+                    selectMenu(menuButton, index);
+                    return;
+                }
+
+                actionSelect.value = String(index);
+                renderForm();
+            });
+
+            group.append(button);
+        }
+
+        menuButton.setAttribute("aria-controls", group.id);
+        menuButton.setAttribute("aria-expanded", "false");
+        menuButton.insertAdjacentElement("afterend", group);
+
+        sidebarActionGroups.set(menuName, group);
+    }
+
+    actionSelect.hidden = true;
+
+    const actionSelectLabel = document.querySelector(
+        'label[for="action-select"]'
+    );
+
+    if (actionSelectLabel) {
+        actionSelectLabel.hidden = true;
+    }
+}
+
+function selectMenu(button, actionIndex = 0) {
     selectedMenuName = button.dataset.menu;
     clearListResults();
+
     menuButtons.forEach(function (menuButton) {
+        const active = menuButton === button;
+
         menuButton.setAttribute(
             "aria-pressed",
-            String(menuButton === button)
+            String(active)
         );
+
+        menuButton.setAttribute(
+            "aria-expanded",
+            String(active)
+        );
+
+        const group = sidebarActionGroups.get(
+            menuButton.dataset.menu
+        );
+
+        if (group) {
+            group.hidden = !active;
+        }
     });
 
     title.textContent = button.textContent.trim();
     selectedActions = menus[button.dataset.menu];
 
     actionSelect.replaceChildren();
+
     selectedActions.forEach(function (item, index) {
-        actionSelect.add(new Option(item.label, String(index)));
+        actionSelect.add(
+            new Option(item.label, String(index))
+        );
     });
+
+    actionSelect.value = String(
+        Math.min(
+            actionIndex,
+            selectedActions.length - 1
+        )
+    );
 
     renderForm();
 }
@@ -405,48 +934,76 @@ function selectMenu(button) {
 function createInput(spec) {
     const row = document.createElement("div");
     const label = document.createElement("label");
+
     const tag = spec.choices
         ? "select"
         : spec.type === "textarea"
             ? "textarea"
             : "input";
+
     const control = document.createElement(tag);
 
     control.id = `field-${spec.name}`;
     control.name = spec.name;
+
     label.htmlFor = control.id;
     label.textContent = spec.label;
 
     if (spec.choices) {
         const emptyLabel =
-            spec.required === false ? "전체" : "선택해 주세요";
+            spec.required === false
+                ? "전체"
+                : "선택해 주세요";
 
-        control.add(new Option(emptyLabel, ""));
+        control.add(
+            new Option(emptyLabel, "")
+        );
 
         spec.choices.forEach(function (value) {
             control.add(
-                new Option(spec.labels?.[value] ?? OPTION_LABELS[value] ?? value, value)
+                new Option(
+                    spec.labels?.[value] ??
+                    OPTION_LABELS[value] ??
+                    value,
+                    value
+                )
             );
         });
     } else if (tag === "input") {
-        control.type = ["ids", "stringList"].includes(spec.type)
-            ? "text"
-            : (spec.type || "text");
+        control.type = spec.name === "page"
+            ? "hidden"
+            : ["ids", "stringList"].includes(spec.type)
+                ? "text"
+                : (spec.type || "text");
 
         if (spec.type === "ids") {
             control.placeholder = "9001, 9002";
         } else if (spec.type === "stringList") {
-            control.placeholder = "fresh_user01, fresh_user02";
+            control.placeholder =
+                "fresh_user01, fresh_user02";
         }
+
         if (spec.defaultValue !== undefined) {
-            control.value = String(spec.defaultValue);
+            control.value = String(
+                spec.defaultValue
+            );
         }
     }
 
-    control.required =
-        spec.type !== "checkbox" && spec.required !== false;
+    if (spec.name === "page") {
+        row.hidden = true;
+    }
 
-    for (const attribute of ["min", "max", "step", "maxLength"]) {
+    control.required =
+        spec.type !== "checkbox" &&
+        spec.required !== false;
+
+    for (const attribute of [
+        "min",
+        "max",
+        "step",
+        "maxLength"
+    ]) {
         if (spec[attribute] !== undefined) {
             control[attribute] = spec[attribute];
         }
@@ -455,43 +1012,97 @@ function createInput(spec) {
     row.append(label, " ", control);
     fields.append(row);
 
-    return { spec, control, row };
+    return {
+        spec,
+        control,
+        row
+    };
 }
 
 function renderForm() {
-    selectedAction = selectedActions[Number(actionSelect.value)];
+    selectedAction =
+        selectedActions[Number(actionSelect.value)];
 
     fields.replaceChildren();
-    inputs = selectedAction.fields.map(createInput);
 
-    sendButton.disabled = !selectedAction.implemented;
+    inputs = selectedAction.fields.map(
+        createInput
+    );
+
+    sendButton.disabled =
+        !selectedAction.implemented;
+
+    for (const [menuName, group] of sidebarActionGroups) {
+        for (
+            const button of group.querySelectorAll(
+                "button[data-action-index]"
+            )
+        ) {
+            button.setAttribute(
+                "aria-pressed",
+                String(
+                    menuName === selectedMenuName &&
+                    Number(button.dataset.actionIndex) ===
+                        Number(actionSelect.value)
+                )
+            );
+        }
+    }
+
     updateConditionalFields();
 }
 
 function actionButtonLabel() {
     const label = selectedAction.label;
-    const value = name => form.elements.namedItem(name)?.value;
 
-    if (selectedAction.method === "GET") return "조회하기";
+    const value = name =>
+        form.elements.namedItem(name)?.value;
+
+    if (selectedAction.method === "GET") {
+        return "조회하기";
+    }
+
     if (label === "입점 신청 승인·반려") {
-        return value("decision") === "APPROVE" ? "입점 승인하기"
-            : value("decision") === "REJECT" ? "입점 반려하기" : "입점 처리하기";
+        return value("decision") === "APPROVE"
+            ? "입점 승인하기"
+            : value("decision") === "REJECT"
+                ? "입점 반려하기"
+                : "입점 처리하기";
     }
+
     if (label === "정산 확정·반려") {
-        return value("decision") === "COMPLETED" ? "정산 확정하기"
-            : value("decision") === "CANCELED" ? "정산 반려하기" : "정산 처리하기";
+        return value("decision") === "COMPLETED"
+            ? "정산 확정하기"
+            : value("decision") === "CANCELED"
+                ? "정산 반려하기"
+                : "정산 처리하기";
     }
+
     if (label === "출금 승인·반려") {
-        return value("decision") === "APPROVED" ? "출금 승인하기"
-            : value("decision") === "REJECTED" ? "출금 반려하기" : "출금 처리하기";
+        return value("decision") === "APPROVED"
+            ? "출금 승인하기"
+            : value("decision") === "REJECTED"
+                ? "출금 반려하기"
+                : "출금 처리하기";
     }
+
     if (label === "공지사항·FAQ 작성") {
-        return value("board_type") === "NOTICE" ? "공지사항 작성하기"
-            : value("board_type") === "FAQ" ? "FAQ 작성하기" : "게시글 작성하기";
+        return value("board_type") === "NOTICE"
+            ? "공지사항 작성하기"
+            : value("board_type") === "FAQ"
+                ? "FAQ 작성하기"
+                : "게시글 작성하기";
     }
-    if (label === "베스트·세일·신상·특가 상품 지정·해제") {
-        return value("curation") === "REMOVE" ? "상품 지정 해제하기" : "상품 지정하기";
+
+    if (
+        label ===
+        "베스트·세일·신상·특가 상품 지정·해제"
+    ) {
+        return value("curation") === "REMOVE"
+            ? "상품 지정 해제하기"
+            : "상품 지정하기";
     }
+
     return ({
         "회원 상태 변경": "회원 상태 변경하기",
         "상품 승인": "상품 승인하기",
@@ -511,56 +1122,122 @@ function setMessage(text, state = "") {
     message.dataset.state = state;
 }
 
-function successMessage(requestedAction, request) {
+function successMessage(
+    requestedAction,
+    request
+) {
     const path = requestedAction.path;
     const body = request.body;
+
     if (path === "/coupons") {
         return "쿠폰이 생성되었습니다. 발급하려면 쿠폰 ID를 확인해 주세요.";
     }
-    if (path === "/coupons/{coupon_id}") return "쿠폰 발급이 완료되었습니다.";
-    if (path === "/categories") return "카테고리가 등록되었습니다.";
-    if (path === "/categories/{categoryId}") return "카테고리가 수정되었습니다.";
-    if (path === "/sellers/{sellerId}/commission-rate") return "수수료율이 변경되었습니다.";
+
+    if (path === "/coupons/{coupon_id}") {
+        return "쿠폰 발급이 완료되었습니다.";
+    }
+
+    if (path === "/categories") {
+        return "카테고리가 등록되었습니다.";
+    }
+
+    if (path === "/categories/{categoryId}") {
+        return "카테고리가 수정되었습니다.";
+    }
+
+    if (
+        path ===
+        "/sellers/{sellerId}/commission-rate"
+    ) {
+        return "수수료율이 변경되었습니다.";
+    }
+
     if (path === "/curations") {
-        return body.curation === null ? "상품 지정이 해제되었습니다." : "상품 지정이 완료되었습니다.";
+        return body.curation === null
+            ? "상품 지정이 해제되었습니다."
+            : "상품 지정이 완료되었습니다.";
     }
-    if (path === "/sellers/{sellerId}/approval") {
-        return body.decision === "APPROVE" ? "입점 승인이 완료되었습니다." : "입점 반려가 완료되었습니다.";
+
+    if (
+        path ===
+        "/sellers/{sellerId}/approval"
+    ) {
+        return body.decision === "APPROVE"
+            ? "입점 승인이 완료되었습니다."
+            : "입점 반려가 완료되었습니다.";
     }
-    if (path === "/inquiries/{inquiryId}/answer") return "답변이 등록되었습니다.";
+
+    if (
+        path ===
+        "/inquiries/{inquiryId}/answer"
+    ) {
+        return "답변이 등록되었습니다.";
+    }
+
     if (path === "/posts") {
-        return body.board_type === "FAQ" ? "FAQ가 작성되었습니다." : "공지사항이 작성되었습니다.";
+        return body.board_type === "FAQ"
+            ? "FAQ가 작성되었습니다."
+            : "공지사항이 작성되었습니다.";
     }
-    if (path === "/settlements/{settlementId}") {
-        return body.decision === "COMPLETED" ? "정산이 확정되었습니다." : "정산이 반려되었습니다.";
+
+    if (
+        path ===
+        "/settlements/{settlementId}"
+    ) {
+        return body.decision === "COMPLETED"
+            ? "정산이 확정되었습니다."
+            : "정산이 반려되었습니다.";
     }
-    if (path === "/withdrawals/{withdrawalId}") {
-        return body.decision === "APPROVED" ? "출금이 승인되었습니다." : "출금이 반려되었습니다.";
+
+    if (
+        path ===
+        "/withdrawals/{withdrawalId}"
+    ) {
+        return body.decision === "APPROVED"
+            ? "출금이 승인되었습니다."
+            : "출금이 반려되었습니다.";
     }
+
     return `${requestedAction.label} 작업이 완료되었습니다.`;
 }
 
 function updateConditionalFields() {
     queryVersion += 1;
+
     if (selectedMenuName !== "catalog") {
         clearListResults();
     }
 
-    for (const { spec, control, row } of inputs) {
-        if (!spec.when) continue;
+    for (const {
+        spec,
+        control,
+        row
+    } of inputs) {
+        if (!spec.when) {
+            continue;
+        }
 
-        const [parentName, expectedValue] = spec.when;
+        const [
+            parentName,
+            expectedValue
+        ] = spec.when;
+
         const visible =
-            form.elements.namedItem(parentName).value === expectedValue;
+            form.elements.namedItem(parentName).value ===
+            expectedValue;
 
         row.hidden = !visible;
         control.disabled = !visible;
     }
 
-    sendButton.textContent = actionButtonLabel();
-    setMessage(selectedAction.implemented
-        ? ""
-        : "이 작업의 API는 아직 준비되지 않았습니다.");
+    sendButton.textContent =
+        actionButtonLabel();
+
+    setMessage(
+        selectedAction.implemented
+            ? ""
+            : "이 작업의 API는 아직 준비되지 않았습니다."
+    );
 }
 
 function clearListResults() {
@@ -568,519 +1245,1545 @@ function clearListResults() {
     listResults.hidden = true;
 }
 
-async function downloadSellerCertificate(url, button) {
-    const token = sessionStorage.getItem("accessToken");
+async function downloadSellerCertificate(
+    url,
+    button
+) {
+    const token =
+        sessionStorage.getItem("accessToken");
+
     if (!token) {
-        setMessage("관리자 로그인이 필요합니다.", "error");
+        setMessage(
+            "관리자 로그인이 필요합니다.",
+            "error"
+        );
         return;
     }
 
     let downloadUrl;
+
     try {
-        downloadUrl = new URL(url, window.location.origin);
-        if (downloadUrl.origin !== window.location.origin ||
-                downloadUrl.pathname !== "/api/seller/cert-file" ||
-                !(downloadUrl.searchParams.has("download_token") ||
-                    downloadUrl.searchParams.has("path"))) {
-            throw new Error("잘못된 다운로드 URL");
+        downloadUrl = new URL(
+            url,
+            window.location.origin
+        );
+
+        if (
+            downloadUrl.origin !==
+                window.location.origin ||
+            downloadUrl.pathname !==
+                "/api/seller/cert-file" ||
+            !(
+                downloadUrl.searchParams.has(
+                    "download_token"
+                ) ||
+                downloadUrl.searchParams.has(
+                    "path"
+                )
+            )
+        ) {
+            throw new Error(
+                "잘못된 다운로드 URL"
+            );
         }
     } catch (_) {
-        setMessage("사업자등록증 다운로드 URL을 확인해 주세요.", "error");
+        setMessage(
+            "사업자등록증 다운로드 URL을 확인해 주세요.",
+            "error"
+        );
         return;
     }
 
     button.disabled = true;
-    setMessage("사업자등록증을 다운로드하는 중입니다.");
+
+    setMessage(
+        "사업자등록증을 다운로드하는 중입니다."
+    );
+
     try {
-        const response = await fetch(downloadUrl.href, {
-            headers: { Authorization: `Bearer ${token}` }
-        });
+        const response = await fetch(
+            downloadUrl.href,
+            {
+                headers: {
+                    Authorization: `Bearer ${token}`
+                }
+            }
+        );
+
         if (response.status === 401) {
-            sessionStorage.removeItem("accessToken");
-            window.location.replace("admin_login.jsp");
-            return;
-        }
-        if (!response.ok) {
-            const errorMessage = response.status === 404
-                ? "사업자등록증 파일을 찾을 수 없습니다."
-                : response.status === 403
-                    ? "관리자 권한이 없습니다."
-                    : `다운로드에 실패했습니다. (${response.status})`;
-            setMessage(errorMessage, "error");
+            sessionStorage.removeItem(
+                "accessToken"
+            );
+
+            window.location.replace(
+                "admin_login.jsp"
+            );
+
             return;
         }
 
-        const disposition = response.headers.get("Content-Disposition") || "";
-        const encodedName = disposition.match(/filename\*=UTF-8''([^;]+)/i)?.[1];
-        const plainName = disposition.match(/filename="?([^";]+)"?/i)?.[1];
-        let fileName = plainName || "business-certificate";
+        if (!response.ok) {
+            const errorMessage =
+                response.status === 404
+                    ? "사업자등록증 파일을 찾을 수 없습니다."
+                    : response.status === 403
+                        ? "관리자 권한이 없습니다."
+                        : `다운로드에 실패했습니다. (${response.status})`;
+
+            setMessage(
+                errorMessage,
+                "error"
+            );
+
+            return;
+        }
+
+        const disposition =
+            response.headers.get(
+                "Content-Disposition"
+            ) || "";
+
+        const encodedName =
+            disposition.match(
+                /filename\*=UTF-8''([^;]+)/i
+            )?.[1];
+
+        const plainName =
+            disposition.match(
+                /filename="?([^";]+)"?/i
+            )?.[1];
+
+        let fileName =
+            plainName ||
+            "business-certificate";
+
         if (encodedName) {
             try {
-                fileName = decodeURIComponent(encodedName);
+                fileName =
+                    decodeURIComponent(
+                        encodedName
+                    );
             } catch (_) {
-                // 잘못 인코딩된 파일명은 일반 filename 값으로 대신한다.
+                // 잘못 인코딩된 파일명은 일반 filename 값을 사용한다.
             }
         }
-        fileName = fileName.replace(/[\\/\x00-\x1f\x7f]/g, "_");
 
-        const objectUrl = URL.createObjectURL(await response.blob());
-        const link = document.createElement("a");
+        fileName = fileName.replace(
+            /[\\/\x00-\x1f\x7f]/g,
+            "_"
+        );
+
+        const objectUrl =
+            URL.createObjectURL(
+                await response.blob()
+            );
+
+        const link =
+            document.createElement("a");
+
         link.href = objectUrl;
         link.download = fileName;
+
         document.body.append(link);
+
         link.click();
         link.remove();
-        window.setTimeout(() => URL.revokeObjectURL(objectUrl), 30000);
-        setMessage("사업자등록증 다운로드를 시작했습니다.", "success");
+
+        window.setTimeout(
+            () =>
+                URL.revokeObjectURL(
+                    objectUrl
+                ),
+            30000
+        );
+
+        setMessage(
+            "사업자등록증 다운로드를 시작했습니다.",
+            "success"
+        );
     } catch (_) {
-        setMessage("서버에 연결할 수 없습니다.", "error");
+        setMessage(
+            "서버에 연결할 수 없습니다.",
+            "error"
+        );
     } finally {
         button.disabled = false;
     }
 }
 
-function renderMemberDetail(item, result) {
-    const isSeller = item.role === "SELLER";
+function renderMemberDetail(
+    item,
+    result
+) {
+    const isSeller =
+        item.role === "SELLER";
+
     const nested = isSeller
-        ? result?.seller ?? result?.sellerInfo ?? result?.seller_info
-        : result?.user ?? result?.userInfo ?? result?.user_info;
+        ? result?.seller ??
+          result?.sellerInfo ??
+          result?.seller_info
+        : result?.user ??
+          result?.userInfo ??
+          result?.user_info;
+
     const record = {
         ...item,
-        ...(nested && typeof nested === "object" && !Array.isArray(nested) ? nested : result)
+        ...(
+            nested &&
+            typeof nested === "object" &&
+            !Array.isArray(nested)
+                ? nested
+                : result
+        )
     };
 
-    listResults.querySelector(".admin-record-detail")?.remove();
-    const detail = document.createElement("section");
-    detail.className = "admin-record-detail";
-    const heading = document.createElement("h4");
-    heading.textContent = `${isSeller ? "판매자" : "회원"} 상세 · ${item.user_id}`;
+    listResults
+        .querySelector(
+            ".admin-record-detail"
+        )
+        ?.remove();
+
+    const detail =
+        document.createElement("section");
+
+    detail.className =
+        "admin-record-detail";
+
+    const heading =
+        document.createElement("h4");
+
+    heading.textContent =
+        `${isSeller ? "판매자" : "회원"} 상세 · ${item.user_id}`;
+
     detail.append(heading);
 
-    const columns = isSeller ? [
-        ["판매자 ID", "user_id"],
-        ["담당자명", "manager_name"],
-        ["상호명", "business_name"],
-        ["사업자등록번호", "business_reg_no"],
-        ["이메일", "email"],
-        ["연락처", "phone"],
-        ["상태", "status", "status"],
-        ["가입일", "created_at"]
-    ] : [
-        ["회원 ID", "user_id"],
-        ["이름", "name"],
-        ["이메일", "email"],
-        ["연락처", "phone"],
-        ["성별", "gender"],
-        ["생년월일", "birth_date"],
-        ["상태", "status", "status"],
-        ["가입일", "created_at"]
-    ];
-    const table = document.createElement("table");
-    const tbody = document.createElement("tbody");
-    for (const [label, key, kind] of columns) {
-        const row = document.createElement("tr");
-        const nameCell = document.createElement("th");
+    const columns = isSeller
+        ? [
+            ["판매자 ID", "user_id"],
+            ["담당자명", "manager_name"],
+            ["상호명", "business_name"],
+            [
+                "사업자등록번호",
+                "business_reg_no"
+            ],
+            ["이메일", "email"],
+            ["연락처", "phone"],
+            ["상태", "status", "status"],
+            ["가입일", "created_at"]
+        ]
+        : [
+            ["회원 ID", "user_id"],
+            ["이름", "name"],
+            ["이메일", "email"],
+            ["연락처", "phone"],
+            ["성별", "gender"],
+            ["생년월일", "birth_date"],
+            ["상태", "status", "status"],
+            ["가입일", "created_at"]
+        ];
+
+    const table =
+        document.createElement("table");
+
+    const tbody =
+        document.createElement("tbody");
+
+    for (
+        const [
+            label,
+            key,
+            kind
+        ] of columns
+    ) {
+        const row =
+            document.createElement("tr");
+
+        const nameCell =
+            document.createElement("th");
+
         nameCell.scope = "row";
         nameCell.textContent = label;
-        const valueCell = document.createElement("td");
-        valueCell.textContent = formatListValue(record[key], kind);
-        row.append(nameCell, valueCell);
+
+        const valueCell =
+            document.createElement("td");
+
+        valueCell.textContent =
+            formatListValue(
+                record[key],
+                kind
+            );
+
+        row.append(
+            nameCell,
+            valueCell
+        );
+
         tbody.append(row);
     }
+
     table.append(tbody);
     detail.append(table);
 
-    const actions = document.createElement("div");
-    actions.className = "admin-detail-actions";
+    const actions =
+        document.createElement("div");
+
+    actions.className =
+        "admin-detail-actions";
+
     if (isSeller) {
-        const certificateUrl = record.cert_download_url;
-        const downloadButton = document.createElement("button");
+        const certificateUrl =
+            record.cert_download_url;
+
+        const downloadButton =
+            document.createElement("button");
+
         downloadButton.type = "button";
-        downloadButton.textContent = certificateUrl
-            ? "사업자등록증 다운로드"
-            : "사업자등록증 URL 없음";
-        downloadButton.disabled = !certificateUrl;
+
+        downloadButton.textContent =
+            certificateUrl
+                ? "사업자등록증 다운로드"
+                : "사업자등록증 URL 없음";
+
+        downloadButton.disabled =
+            !certificateUrl;
+
         if (certificateUrl) {
-            downloadButton.addEventListener("click", function () {
-                downloadSellerCertificate(certificateUrl, downloadButton);
-            });
+            downloadButton.addEventListener(
+                "click",
+                function () {
+                    downloadSellerCertificate(
+                        certificateUrl,
+                        downloadButton
+                    );
+                }
+            );
         }
+
         actions.append(downloadButton);
 
-        if (selectedMenuName === "sellers" && record.status === "PENDING") {
-            const approvalButton = document.createElement("button");
-            approvalButton.type = "button";
-            approvalButton.textContent = "입점 처리";
-            approvalButton.addEventListener("click", function () {
-                chooseAction("입점 신청 승인·반려", { sellerId: item.user_id });
-            });
-            actions.append(approvalButton);
+        if (
+            selectedMenuName ===
+                "sellers" &&
+            record.status === "PENDING"
+        ) {
+            const approvalButton =
+                document.createElement(
+                    "button"
+                );
+
+            approvalButton.type =
+                "button";
+
+            approvalButton.textContent =
+                "입점 처리";
+
+            approvalButton.addEventListener(
+                "click",
+                function () {
+                    chooseAction(
+                        "입점 신청 승인·반려",
+                        {
+                            sellerId:
+                                item.user_id
+                        }
+                    );
+                }
+            );
+
+            actions.append(
+                approvalButton
+            );
         }
     }
-    const closeButton = document.createElement("button");
+
+    const closeButton =
+        document.createElement("button");
+
     closeButton.type = "button";
-    closeButton.textContent = "상세 닫기";
-    closeButton.addEventListener("click", function () {
-        detail.remove();
-    });
+    closeButton.textContent =
+        "상세 닫기";
+
+    closeButton.addEventListener(
+        "click",
+        function () {
+            detail.remove();
+        }
+    );
+
     actions.append(closeButton);
     detail.append(actions);
     listResults.append(detail);
 }
 
-async function showMemberDetail(item, button) {
-    if (!item.user_id || !["BUYER", "SELLER"].includes(item.role)) {
-        setMessage("회원 구분 또는 회원 ID를 확인해 주세요.", "error");
-        return;
-    }
-    const token = sessionStorage.getItem("accessToken");
-    if (!token) {
-        setMessage("관리자 로그인이 필요합니다.", "error");
+async function showMemberDetail(
+    item,
+    button
+) {
+    if (
+        !item.user_id ||
+        !["BUYER", "SELLER"].includes(
+            item.role
+        )
+    ) {
+        setMessage(
+            "회원 구분 또는 회원 ID를 확인해 주세요.",
+            "error"
+        );
         return;
     }
 
-    const path = item.role === "SELLER" ? "sellers" : "users";
-    const url = `${API_BASE}/${path}/${encodeURIComponent(item.user_id)}`;
-    const requestVersion = queryVersion;
+    const token =
+        sessionStorage.getItem(
+            "accessToken"
+        );
+
+    if (!token) {
+        setMessage(
+            "관리자 로그인이 필요합니다.",
+            "error"
+        );
+        return;
+    }
+
+    const path =
+        item.role === "SELLER"
+            ? "sellers"
+            : "users";
+
+    const url =
+        `${API_BASE}/${path}/${encodeURIComponent(item.user_id)}`;
+
+    const requestVersion =
+        queryVersion;
+
     button.disabled = true;
-    setMessage("회원 상세정보를 조회하는 중입니다.");
+
+    setMessage(
+        "회원 상세정보를 조회하는 중입니다."
+    );
+
     try {
-        const response = await fetch(url, {
-            headers: { Authorization: `Bearer ${token}` }
-        });
-        const result = await response.json().catch(() => null);
-        if (requestVersion !== queryVersion) return;
+        const response = await fetch(
+            url,
+            {
+                headers: {
+                    Authorization:
+                        `Bearer ${token}`
+                }
+            }
+        );
+
+        const result =
+            await response
+                .json()
+                .catch(() => null);
+
+        if (
+            requestVersion !==
+            queryVersion
+        ) {
+            return;
+        }
+
         if (response.status === 401) {
-            sessionStorage.removeItem("accessToken");
-            window.location.replace("admin_login.jsp");
+            sessionStorage.removeItem(
+                "accessToken"
+            );
+
+            window.location.replace(
+                "admin_login.jsp"
+            );
+
             return;
         }
-        if (!response.ok || !result || (result.code && result.code !== "ok")) {
-            setMessage(response.status === 404
-                ? "회원 상세조회 API 또는 해당 회원을 찾을 수 없습니다. (404)"
-                : result?.message || `회원 상세조회에 실패했습니다. (${response.status})`, "error");
+
+        if (
+            !response.ok ||
+            !result ||
+            (
+                result.code &&
+                result.code !== "ok"
+            )
+        ) {
+            setMessage(
+                response.status === 404
+                    ? "회원 상세조회 API 또는 해당 회원을 찾을 수 없습니다. (404)"
+                    : result?.message ||
+                      `회원 상세조회에 실패했습니다. (${response.status})`,
+                "error"
+            );
+
             return;
         }
-        renderMemberDetail(item, result);
-        setMessage("회원 상세조회가 완료되었습니다.", "success");
+
+        renderMemberDetail(
+            item,
+            result
+        );
+
+        setMessage(
+            "회원 상세조회가 완료되었습니다.",
+            "success"
+        );
     } catch (_) {
-        if (requestVersion === queryVersion) {
-            setMessage("서버에 연결할 수 없습니다.", "error");
+        if (
+            requestVersion ===
+            queryVersion
+        ) {
+            setMessage(
+                "서버에 연결할 수 없습니다.",
+                "error"
+            );
         }
     } finally {
         button.disabled = false;
     }
 }
 
-function formatListValue(value, kind) {
-    if (value === null || value === undefined || value === "") {
+function formatListValue(
+    value,
+    kind
+) {
+    if (
+        value === null ||
+        value === undefined ||
+        value === ""
+    ) {
         return "—";
     }
+
     if (kind === "answerStatus") {
-        return value === true || value === "true" ? "답변 완료" : "답변 대기";
+        return (
+            value === true ||
+            value === "true"
+        )
+            ? "답변 완료"
+            : "답변 대기";
     }
+
     if (kind === "attachment") {
-        return value === true || value === "true" ? "첨부파일 있음" : "없음";
+        return (
+            value === true ||
+            value === "true"
+        )
+            ? "첨부파일 있음"
+            : "없음";
     }
+
     if (kind === "status") {
-        return OPTION_LABELS[value] ?? String(value);
+        return (
+            OPTION_LABELS[value] ??
+            String(value)
+        );
     }
+
     if (kind === "productStatus") {
-        return {
+        return ({
             PENDING: "승인 대기",
             APPROVED: "승인 완료",
             REJECTED: "반려",
             WITHDRAWN: "철회됨"
-        }[value] ?? String(value);
+        })[value] ?? String(value);
     }
+
     if (kind === "settlementStatus") {
-        return {
+        return ({
             PENDING: "보류 중",
             COMPLETED: "완료됨",
             CANCELED: "취소됨"
-        }[value] ?? String(value);
+        })[value] ?? String(value);
     }
+
     if (kind === "withdrawalStatus") {
-        return {
+        return ({
             REQUESTED: "요청됨",
             APPROVED: "승인됨",
             REJECTED: "거절됨"
-        }[value] ?? String(value);
+        })[value] ?? String(value);
     }
+
     if (kind === "money") {
         const amount = Number(value);
+
         return Number.isFinite(amount)
             ? `${amount.toLocaleString("ko-KR")}원`
             : String(value);
     }
+
     return String(value);
 }
 
-function chooseAction(label, values = {}) {
-    const index = selectedActions.findIndex(item => item.label === label);
-    if (index < 0) return;
+function chooseAction(
+    label,
+    values = {}
+) {
+    const index =
+        selectedActions.findIndex(
+            item =>
+                item.label === label
+        );
 
-    actionSelect.value = String(index);
+    if (index < 0) {
+        return;
+    }
+
+    actionSelect.value =
+        String(index);
+
     renderForm();
 
-    for (const [name, value] of Object.entries(values)) {
-        const control = form.elements.namedItem(name);
-        if (control) control.value = value == null ? "" : String(value);
+    for (
+        const [
+            name,
+            value
+        ] of Object.entries(values)
+    ) {
+        const control =
+            form.elements.namedItem(name);
+
+        if (control) {
+            control.value =
+                value == null
+                    ? ""
+                    : String(value);
+        }
     }
 }
 
 function orderCategories(items) {
-    const byId = new Map(items.map(item => [String(item.category_id), item]));
+    const byId = new Map(
+        items.map(item => [
+            String(item.category_id),
+            item
+        ])
+    );
+
     const children = new Map();
     const roots = [];
     const ordered = [];
     const visited = new Set();
 
     for (const item of items) {
-        const parentId = item.parent_id == null ? null : String(item.parent_id);
-        const itemId = String(item.category_id);
-        if (parentId && byId.has(parentId) && parentId !== itemId) {
-            if (!children.has(parentId)) children.set(parentId, []);
-            children.get(parentId).push(item);
+        const parentId =
+            item.parent_id == null
+                ? null
+                : String(item.parent_id);
+
+        const itemId =
+            String(item.category_id);
+
+        if (
+            parentId &&
+            byId.has(parentId) &&
+            parentId !== itemId
+        ) {
+            if (
+                !children.has(parentId)
+            ) {
+                children.set(
+                    parentId,
+                    []
+                );
+            }
+
+            children
+                .get(parentId)
+                .push(item);
         } else {
             roots.push(item);
         }
     }
 
-    function visit(item, depth) {
-        const itemId = String(item.category_id);
-        if (visited.has(itemId)) return;
+    function visit(
+        item,
+        depth
+    ) {
+        const itemId =
+            String(item.category_id);
+
+        if (visited.has(itemId)) {
+            return;
+        }
+
         visited.add(itemId);
-        ordered.push({ item, depth });
-        for (const child of children.get(itemId) ?? []) {
-            visit(child, depth + 1);
+
+        ordered.push({
+            item,
+            depth
+        });
+
+        for (
+            const child of
+            children.get(itemId) ?? []
+        ) {
+            visit(
+                child,
+                depth + 1
+            );
         }
     }
 
-    roots.forEach(item => visit(item, 0));
-    items.forEach(item => visit(item, 0));
+    roots.forEach(
+        item => visit(item, 0)
+    );
+
+    items.forEach(
+        item => visit(item, 0)
+    );
+
     return ordered;
 }
 
-function showRecordDetail(item, path) {
-    listResults.querySelector(".admin-record-detail")?.remove();
+function showRecordDetail(
+    item,
+    path
+) {
+    listResults
+        .querySelector(
+            ".admin-record-detail"
+        )
+        ?.remove();
 
-    const detail = document.createElement("section");
-    detail.className = "admin-record-detail";
-    const heading = document.createElement("h4");
-    heading.textContent = path === "/coupons"
-        ? `쿠폰 상세 · ${item.coupon_id ?? ""}`
-        : `문의 상세 · ${item.inquiry_id ?? ""}`;
+    const detail =
+        document.createElement(
+            "section"
+        );
+
+    detail.className =
+        "admin-record-detail";
+
+    const heading =
+        document.createElement("h4");
+
+    heading.textContent =
+        path === "/coupons"
+            ? `쿠폰 상세 · ${item.coupon_id ?? ""}`
+            : `문의 상세 · ${item.inquiry_id ?? ""}`;
+
     detail.append(heading);
 
-    const columns = path === "/coupons" ? [
-        ["쿠폰 ID", "coupon_id"],
-        ["쿠폰명", "coupon_name"],
-        ["할인 방식", "discount_type", "status"],
-        ["할인 값", "discount_value"],
-        ["최소 주문 금액", "min_order_amount", "money"],
-        ["사용 시작일", "valid_from"],
-        ["사용 종료일", "valid_to"],
-        ["상태", "status", "status"]
-    ] : [
-        ["문의 ID", "inquiry_id"],
-        ["회원 ID", "user_id"],
-        ["분류", "category", "status"],
-        ["주문 ID", "order_id"],
-        ["제목", "title"],
-        ["내용", "content"],        // ← XSS 대상
-        ["답변 상태", "is_answered", "answerStatus"],
-        ["답변", "answer"],          // ← XSS 대상
-        ["답변일", "answered_at"],
-        ["첨부파일", "has_attachment", "attachment"],
-        ["작성일", "created_at"]
-    ];
+    const columns =
+        path === "/coupons"
+            ? [
+                ["쿠폰 ID", "coupon_id"],
+                ["쿠폰명", "coupon_name"],
+                [
+                    "할인 방식",
+                    "discount_type",
+                    "status"
+                ],
+                [
+                    "할인 값",
+                    "discount_value"
+                ],
+                [
+                    "최소 주문 금액",
+                    "min_order_amount",
+                    "money"
+                ],
+                [
+                    "사용 시작일",
+                    "valid_from"
+                ],
+                [
+                    "사용 종료일",
+                    "valid_to"
+                ],
+                [
+                    "상태",
+                    "status",
+                    "status"
+                ]
+            ]
+            : [
+                ["문의 ID", "inquiry_id"],
+                ["회원 ID", "user_id"],
+                [
+                    "분류",
+                    "category",
+                    "status"
+                ],
+                ["주문 ID", "order_id"],
+                ["제목", "title"],
+                ["내용", "content"],
+                [
+                    "답변 상태",
+                    "is_answered",
+                    "answerStatus"
+                ],
+                ["답변", "answer"],
+                ["답변일", "answered_at"],
+                [
+                    "첨부파일",
+                    "has_attachment",
+                    "attachment"
+                ],
+                ["작성일", "created_at"]
+            ];
 
-    const table = document.createElement("table");
-    const tbody = document.createElement("tbody");
-    for (const [label, key, kind] of columns) {
-        const row = document.createElement("tr");
-        const nameCell = document.createElement("th");
+    const table =
+        document.createElement("table");
+
+    const tbody =
+        document.createElement("tbody");
+
+    for (
+        const [
+            label,
+            key,
+            kind
+        ] of columns
+    ) {
+        const row =
+            document.createElement("tr");
+
+        const nameCell =
+            document.createElement("th");
+
         nameCell.scope = "row";
         nameCell.textContent = label;
-        const valueCell = document.createElement("td");
 
-        // [취약점] 문의 상세에서 content / answer 를 HTML 로 렌더링 → Stored XSS
-        // 사용자가 문의 작성 시 content 에 <script> 등을 심으면
-        // 관리자가 "문의 보기"를 클릭하는 순간 실행됨
-        if (path === "/inquiries" && (key === "content" || key === "answer")) {
-            valueCell.innerHTML = item[key] ?? "";   // ← innerHTML (취약)
+        const valueCell =
+            document.createElement("td");
+
+        if (
+            path === "/inquiries" &&
+            (
+                key === "content" ||
+                key === "answer"
+            )
+        ) {
+            valueCell.innerHTML =
+                item[key] ?? "";
         } else {
-            valueCell.textContent = formatListValue(item[key], kind);   // 나머지는 안전
+            valueCell.textContent =
+                formatListValue(
+                    item[key],
+                    kind
+                );
         }
 
-        valueCell.style.whiteSpace = "pre-wrap";
-        row.append(nameCell, valueCell);
+        valueCell.style.whiteSpace =
+            "pre-wrap";
+
+        row.append(
+            nameCell,
+            valueCell
+        );
+
         tbody.append(row);
     }
+
     table.append(tbody);
     detail.append(table);
 
-    const actions = document.createElement("div");
-    actions.className = "admin-detail-actions";
-    if (path === "/inquiries" && item.is_answered !== true) {
-        const answerButton = document.createElement("button");
+    const actions =
+        document.createElement("div");
+
+    actions.className =
+        "admin-detail-actions";
+
+    if (
+        path === "/inquiries" &&
+        item.is_answered !== true
+    ) {
+        const answerButton =
+            document.createElement(
+                "button"
+            );
+
         answerButton.type = "button";
-        answerButton.textContent = "답변 등록하기";
-        answerButton.addEventListener("click", function () {
-            chooseAction("문의 답변 등록", { inquiryId: item.inquiry_id });
-        });
-        actions.append(answerButton);
+        answerButton.textContent =
+            "답변 등록하기";
+
+        answerButton.addEventListener(
+            "click",
+            function () {
+                chooseAction(
+                    "문의 답변 등록",
+                    {
+                        inquiryId:
+                            item.inquiry_id
+                    }
+                );
+            }
+        );
+
+        actions.append(
+            answerButton
+        );
     }
-    const closeButton = document.createElement("button");
+
+    const closeButton =
+        document.createElement("button");
+
     closeButton.type = "button";
-    closeButton.textContent = "상세 닫기";
-    closeButton.addEventListener("click", function () {
-        detail.remove();
-    });
+    closeButton.textContent =
+        "상세 닫기";
+
+    closeButton.addEventListener(
+        "click",
+        function () {
+            detail.remove();
+        }
+    );
+
     actions.append(closeButton);
     detail.append(actions);
     listResults.append(detail);
 }
 
-function renderListResults(result, requestedAction) {
-    const view = LIST_VIEWS[requestedAction.path];
-    const items = view && result?.[view.key];
+function firstPositiveInteger(
+    ...values
+) {
+    for (const value of values) {
+        const parsed = Number(value);
+
+        if (
+            Number.isInteger(parsed) &&
+            parsed > 0
+        ) {
+            return parsed;
+        }
+    }
+
+    return undefined;
+}
+
+function paginationInfo(
+    result,
+    requestedAction
+) {
+    if (
+        !requestedAction.fields.some(
+            spec => spec.name === "page"
+        )
+    ) {
+        return null;
+    }
+
+    const pagination =
+        result?.pagination ??
+        result?.page_info ??
+        result?.pageInfo ??
+        result?.meta ??
+        {};
+
+    const pageControl =
+        inputs.find(
+            ({ spec }) =>
+                spec.name === "page"
+        )?.control;
+
+    const currentPage =
+        firstPositiveInteger(
+            pagination.current_page,
+            pagination.currentPage,
+            pagination.page,
+            result?.current_page,
+            result?.currentPage,
+            result?.page,
+            pageControl?.value,
+            1
+        );
+
+    let totalPages =
+        firstPositiveInteger(
+            pagination.total_pages,
+            pagination.totalPages,
+            pagination.page_count,
+            pagination.pageCount,
+            result?.total_pages,
+            result?.totalPages,
+            result?.page_count,
+            result?.pageCount
+        );
+
+    if (!totalPages) {
+        const totalItems =
+            firstPositiveInteger(
+                pagination.total_count,
+                pagination.totalCount,
+                pagination.total_elements,
+                pagination.totalElements,
+                result?.total_count,
+                result?.totalCount,
+                result?.total_elements,
+                result?.totalElements
+            );
+
+        const pageSize =
+            firstPositiveInteger(
+                pagination.page_size,
+                pagination.pageSize,
+                pagination.per_page,
+                pagination.perPage,
+                pagination.size,
+                result?.page_size,
+                result?.pageSize,
+                result?.per_page,
+                result?.perPage,
+                result?.size
+            );
+
+        if (
+            totalItems &&
+            pageSize
+        ) {
+            totalPages = Math.max(
+                1,
+                Math.ceil(
+                    totalItems /
+                    pageSize
+                )
+            );
+        }
+    }
+
+    return {
+        currentPage,
+        totalPages
+    };
+}
+
+function moveToPage(page) {
+    const pageControl =
+        inputs.find(
+            ({ spec }) =>
+                spec.name === "page"
+        )?.control;
+
+    if (
+        !pageControl ||
+        page < 1
+    ) {
+        return;
+    }
+
+    pageControl.value =
+        String(page);
+
+    form.requestSubmit();
+}
+
+function renderPagination(
+    result,
+    requestedAction
+) {
+    const info =
+        paginationInfo(
+            result,
+            requestedAction
+        );
+
+    if (!info) {
+        return;
+    }
+
+    const {
+        currentPage,
+        totalPages
+    } = info;
+
+    const pagination =
+        document.createElement("nav");
+
+    pagination.className =
+        "admin-pagination";
+
+    pagination.setAttribute(
+        "aria-label",
+        `${requestedAction.label} 페이지`
+    );
+
+    const addPageButton = (
+        label,
+        page,
+        options = {}
+    ) => {
+        const button =
+            document.createElement(
+                "button"
+            );
+
+        button.type = "button";
+
+        button.className =
+            "admin-page-button";
+
+        button.textContent =
+            label;
+
+        button.disabled =
+            options.disabled === true;
+
+        if (options.current) {
+            button.setAttribute(
+                "aria-current",
+                "page"
+            );
+        }
+
+        button.addEventListener(
+            "click",
+            function () {
+                moveToPage(page);
+            }
+        );
+
+        pagination.append(button);
+    };
+
+    addPageButton(
+        "이전",
+        currentPage - 1,
+        {
+            disabled:
+                currentPage <= 1
+        }
+    );
+
+    if (totalPages) {
+        for (
+            let page = 1;
+            page <= totalPages;
+            page += 1
+        ) {
+            addPageButton(
+                String(page),
+                page,
+                {
+                    current:
+                        page ===
+                        currentPage
+                }
+            );
+        }
+    } else {
+        addPageButton(
+            String(currentPage),
+            currentPage,
+            {
+                current: true
+            }
+        );
+    }
+
+    addPageButton(
+        "다음",
+        currentPage + 1,
+        {
+            disabled: totalPages
+                ? currentPage >=
+                  totalPages
+                : false
+        }
+    );
+
+    listResults.append(
+        pagination
+    );
+}
+
+function renderListResults(
+    result,
+    requestedAction
+) {
+    const view =
+        LIST_VIEWS[
+            requestedAction.path
+        ];
+
+    const items =
+        view &&
+        result?.[view.key];
+
     if (!Array.isArray(items)) {
         return false;
     }
 
     clearListResults();
-    const heading = document.createElement("h3");
-    heading.textContent = `${requestedAction.label} · 현재 페이지 ${items.length}건`;
+
+    const heading =
+        document.createElement("h3");
+
+    const pageInfo =
+        paginationInfo(
+            result,
+            requestedAction
+        );
+
+    heading.textContent = pageInfo
+        ? `${requestedAction.label} · ${pageInfo.currentPage}페이지 · ${items.length}건`
+        : `${requestedAction.label} · ${items.length}건`;
+
     listResults.append(heading);
-    if (requestedAction.path === "/api/categories") {
-        const addButton = document.createElement("button");
+
+    if (
+        requestedAction.path ===
+        "/api/categories"
+    ) {
+        const addButton =
+            document.createElement(
+                "button"
+            );
+
         addButton.type = "button";
-        addButton.className = "admin-list-action";
-        addButton.textContent = "새 카테고리 등록";
-        addButton.addEventListener("click", function () {
-            chooseAction("카테고리 등록");
-        });
-        listResults.append(addButton);
+
+        addButton.className =
+            "admin-list-action";
+
+        addButton.textContent =
+            "새 카테고리 등록";
+
+        addButton.addEventListener(
+            "click",
+            function () {
+                chooseAction(
+                    "카테고리 등록"
+                );
+            }
+        );
+
+        listResults.append(
+            addButton
+        );
     }
-    const isSellerList = selectedMenuName === "sellers" && requestedAction.path === "/users";
-    const hasRowAction = requestedAction.path === "/users" ||
-        ["/api/categories", "/products", "/coupons", "/inquiries"]
-            .includes(requestedAction.path);
+
+    const isSellerList =
+        selectedMenuName ===
+            "sellers" &&
+        requestedAction.path ===
+            "/users";
+
+    const hasRowAction =
+        requestedAction.path ===
+            "/users" ||
+        [
+            "/api/categories",
+            "/products",
+            "/coupons",
+            "/inquiries"
+        ].includes(
+            requestedAction.path
+        );
 
     if (items.length === 0) {
-        const empty = document.createElement("p");
-        empty.textContent = "조회된 내역이 없습니다.";
+        const empty =
+            document.createElement("p");
+
+        empty.textContent =
+            "조회된 내역이 없습니다.";
+
         listResults.append(empty);
     } else {
-        const scroll = document.createElement("div");
-        scroll.className = "admin-list-scroll";
-        const table = document.createElement("table");
-        const thead = document.createElement("thead");
-        const headerRow = document.createElement("tr");
-        const tbody = document.createElement("tbody");
+        const scroll =
+            document.createElement(
+                "div"
+            );
 
-        for (const [label] of view.columns) {
-            const cell = document.createElement("th");
+        scroll.className =
+            "admin-list-scroll";
+
+        const table =
+            document.createElement(
+                "table"
+            );
+
+        const thead =
+            document.createElement(
+                "thead"
+            );
+
+        const headerRow =
+            document.createElement(
+                "tr"
+            );
+
+        const tbody =
+            document.createElement(
+                "tbody"
+            );
+
+        for (
+            const [label] of
+            view.columns
+        ) {
+            const cell =
+                document.createElement(
+                    "th"
+                );
+
             cell.scope = "col";
             cell.textContent = label;
+
             headerRow.append(cell);
         }
+
         if (hasRowAction) {
-            const cell = document.createElement("th");
+            const cell =
+                document.createElement(
+                    "th"
+                );
+
             cell.scope = "col";
             cell.textContent = "작업";
+
             headerRow.append(cell);
         }
+
         thead.append(headerRow);
 
-        const rows = requestedAction.path === "/api/categories"
-            ? orderCategories(items)
-            : items.map(item => ({ item, depth: 0 }));
-        for (const { item, depth } of rows) {
-            const row = document.createElement("tr");
-            for (const [, key, kind] of view.columns) {
-                const cell = document.createElement("td");
-                cell.textContent = formatListValue(item?.[key], kind);
-                if (requestedAction.path === "/api/categories" && key === "name") {
-                    cell.style.paddingLeft = `${12 + depth * 20}px`;
-                    if (depth > 0) cell.textContent = `↳ ${cell.textContent}`;
+        const rows =
+            requestedAction.path ===
+            "/api/categories"
+                ? orderCategories(items)
+                : items.map(item => ({
+                    item,
+                    depth: 0
+                }));
+
+        for (
+            const {
+                item,
+                depth
+            } of rows
+        ) {
+            const row =
+                document.createElement(
+                    "tr"
+                );
+
+            for (
+                const [
+                    ,
+                    key,
+                    kind
+                ] of view.columns
+            ) {
+                const cell =
+                    document.createElement(
+                        "td"
+                    );
+
+                cell.textContent =
+                    formatListValue(
+                        item?.[key],
+                        kind
+                    );
+
+                if (
+                    requestedAction.path ===
+                        "/api/categories" &&
+                    key === "name"
+                ) {
+                    cell.style.paddingLeft =
+                        `${12 + depth * 20}px`;
+
+                    if (depth > 0) {
+                        cell.textContent =
+                            `↳ ${cell.textContent}`;
+                    }
                 }
+
                 row.append(cell);
             }
+
             if (hasRowAction) {
-                const cell = document.createElement("td");
-                if (requestedAction.path === "/users") {
-                    const detailButton = document.createElement("button");
-                    detailButton.type = "button";
-                    detailButton.className = "admin-list-action";
-                    detailButton.textContent = "상세보기";
-                    detailButton.addEventListener("click", function () {
-                        showMemberDetail(item, detailButton);
-                    });
-                    cell.append(detailButton);
+                const cell =
+                    document.createElement(
+                        "td"
+                    );
+
+                if (
+                    requestedAction.path ===
+                    "/users"
+                ) {
+                    const detailButton =
+                        document.createElement(
+                            "button"
+                        );
+
+                    detailButton.type =
+                        "button";
+
+                    detailButton.className =
+                        "admin-list-action";
+
+                    detailButton.textContent =
+                        "상세보기";
+
+                    detailButton.addEventListener(
+                        "click",
+                        function () {
+                            showMemberDetail(
+                                item,
+                                detailButton
+                            );
+                        }
+                    );
+
+                    cell.append(
+                        detailButton
+                    );
+
                     if (isSellerList) {
-                        const approvalButton = document.createElement("button");
-                        approvalButton.type = "button";
-                        approvalButton.className = "admin-list-action";
-                        approvalButton.textContent = "입점 처리";
-                        approvalButton.addEventListener("click", function () {
-                            chooseAction("입점 신청 승인·반려", { sellerId: item.user_id });
-                        });
-                        cell.append(approvalButton);
+                        const approvalButton =
+                            document.createElement(
+                                "button"
+                            );
+
+                        approvalButton.type =
+                            "button";
+
+                        approvalButton.className =
+                            "admin-list-action";
+
+                        approvalButton.textContent =
+                            "입점 처리";
+
+                        approvalButton.addEventListener(
+                            "click",
+                            function () {
+                                chooseAction(
+                                    "입점 신청 승인·반려",
+                                    {
+                                        sellerId:
+                                            item.user_id
+                                    }
+                                );
+                            }
+                        );
+
+                        cell.append(
+                            approvalButton
+                        );
                     }
+
                     row.append(cell);
                     tbody.append(row);
+
                     continue;
                 }
-                const button = document.createElement("button");
+
+                const button =
+                    document.createElement(
+                        "button"
+                    );
+
                 button.type = "button";
-                button.className = "admin-list-action";
-                button.textContent = requestedAction.path === "/api/categories"
-                    ? "수정"
-                    : requestedAction.path === "/inquiries" ? "문의 보기" : "상세보기";
-                button.addEventListener("click", function () {
-                    if (requestedAction.path === "/api/categories") {
-                        chooseAction("카테고리 수정", {
-                            categoryId: item.category_id,
-                            name: item.name,
-                            parent_id: item.parent_id
-                        });
-                    } else if (["/coupons", "/inquiries"].includes(requestedAction.path)) {
-                        showRecordDetail(item, requestedAction.path);
-                    } else {
-                        chooseAction("상품 상세 조회", { productId: item.product_id });
-                        sendButton.click();
+
+                button.className =
+                    "admin-list-action";
+
+                button.textContent =
+                    requestedAction.path ===
+                    "/api/categories"
+                        ? "수정"
+                        : requestedAction.path ===
+                          "/inquiries"
+                            ? "문의 보기"
+                            : "상세보기";
+
+                button.addEventListener(
+                    "click",
+                    function () {
+                        if (
+                            requestedAction.path ===
+                            "/api/categories"
+                        ) {
+                            chooseAction(
+                                "카테고리 수정",
+                                {
+                                    categoryId:
+                                        item.category_id,
+                                    name:
+                                        item.name,
+                                    parent_id:
+                                        item.parent_id
+                                }
+                            );
+                        } else if (
+                            [
+                                "/coupons",
+                                "/inquiries"
+                            ].includes(
+                                requestedAction.path
+                            )
+                        ) {
+                            showRecordDetail(
+                                item,
+                                requestedAction.path
+                            );
+                        } else {
+                            chooseAction(
+                                "상품 상세 조회",
+                                {
+                                    productId:
+                                        item.product_id
+                                }
+                            );
+
+                            sendButton.click();
+                        }
                     }
-                });
+                );
+
                 cell.append(button);
                 row.append(cell);
             }
+
             tbody.append(row);
         }
 
-        table.append(thead, tbody);
+        table.append(
+            thead,
+            tbody
+        );
+
         scroll.append(table);
         listResults.append(scroll);
     }
+
+    renderPagination(
+        result,
+        requestedAction
+    );
+
     listResults.hidden = false;
+
     return true;
 }
 
 function renderProductDetail(result) {
-    const product = result?.product;
-    if (!product || typeof product !== "object") return false;
+    const product =
+        result?.product;
+
+    if (
+        !product ||
+        typeof product !== "object"
+    ) {
+        return false;
+    }
 
     clearListResults();
-    const heading = document.createElement("h3");
-    heading.textContent = `상품 상세 · ${product.product_id ?? ""}`;
+
+    const heading =
+        document.createElement("h3");
+
+    heading.textContent =
+        `상품 상세 · ${product.product_id ?? ""}`;
+
     listResults.append(heading);
 
     const details = [
         ["상품명", "name"],
         ["판매자 ID", "seller_id"],
-        ["상태", "status", "productStatus"],
+        [
+            "상태",
+            "status",
+            "productStatus"
+        ],
         ["카테고리 ID", "category_id"],
         ["가격", "price", "money"],
         ["할인율", "discount_rate"],
@@ -1092,18 +2795,46 @@ function renderProductDetail(result) {
         ["상세 이미지", "detail_images"],
         ["등록일", "created_at"]
     ];
-    const table = document.createElement("table");
-    const tbody = document.createElement("tbody");
 
-    for (const [label, key, kind] of details) {
-        const row = document.createElement("tr");
-        const nameCell = document.createElement("th");
+    const table =
+        document.createElement("table");
+
+    const tbody =
+        document.createElement("tbody");
+
+    for (
+        const [
+            label,
+            key,
+            kind
+        ] of details
+    ) {
+        const row =
+            document.createElement("tr");
+
+        const nameCell =
+            document.createElement("th");
+
         nameCell.scope = "row";
         nameCell.textContent = label;
-        const valueCell = document.createElement("td");
-        valueCell.textContent = formatListValue(product[key], kind);
-        valueCell.style.whiteSpace = "pre-wrap";
-        row.append(nameCell, valueCell);
+
+        const valueCell =
+            document.createElement("td");
+
+        valueCell.textContent =
+            formatListValue(
+                product[key],
+                kind
+            );
+
+        valueCell.style.whiteSpace =
+            "pre-wrap";
+
+        row.append(
+            nameCell,
+            valueCell
+        );
+
         tbody.append(row);
     }
 
@@ -1112,69 +2843,161 @@ function renderProductDetail(result) {
 
     const imageUrls = [
         product.thumbnail,
-        ...(Array.isArray(product.detail_images) ? product.detail_images : [])
+        ...(
+            Array.isArray(
+                product.detail_images
+            )
+                ? product.detail_images
+                : []
+        )
     ].filter(Boolean);
+
     if (imageUrls.length > 0) {
-        const gallery = document.createElement("div");
-        gallery.className = "admin-product-gallery";
-        imageUrls.forEach(function (url, index) {
-            const image = document.createElement("img");
-            image.src = url;
-            image.alt = index === 0 ? "상품 대표 이미지" : `상품 상세 이미지 ${index}`;
-            image.loading = "lazy";
-            gallery.append(image);
-        });
-        listResults.append(gallery);
+        const gallery =
+            document.createElement(
+                "div"
+            );
+
+        gallery.className =
+            "admin-product-gallery";
+
+        imageUrls.forEach(
+            function (
+                url,
+                index
+            ) {
+                const image =
+                    document.createElement(
+                        "img"
+                    );
+
+                image.src = url;
+
+                image.alt =
+                    index === 0
+                        ? "상품 대표 이미지"
+                        : `상품 상세 이미지 ${index}`;
+
+                image.loading =
+                    "lazy";
+
+                gallery.append(image);
+            }
+        );
+
+        listResults.append(
+            gallery
+        );
     }
 
-    const actions = document.createElement("div");
-    actions.className = "admin-detail-actions";
-    for (const label of ["상품 승인", "상품 반려", "상품 철회"]) {
-        const button = document.createElement("button");
+    const actions =
+        document.createElement("div");
+
+    actions.className =
+        "admin-detail-actions";
+
+    for (
+        const label of [
+            "상품 승인",
+            "상품 반려",
+            "상품 철회"
+        ]
+    ) {
+        const button =
+            document.createElement(
+                "button"
+            );
+
         button.type = "button";
-        button.className = "admin-product-action";
-        button.dataset.action = label === "상품 승인"
-            ? "approve"
-            : label === "상품 반려"
-                ? "reject"
-                : "withdraw";
+
+        button.className =
+            "admin-product-action";
+
+        button.dataset.action =
+            label === "상품 승인"
+                ? "approve"
+                : label === "상품 반려"
+                    ? "reject"
+                    : "withdraw";
+
         button.textContent = label;
-        button.addEventListener("click", function () {
-            chooseAction(label, { productId: product.product_id });
-        });
+
+        button.addEventListener(
+            "click",
+            function () {
+                chooseAction(
+                    label,
+                    {
+                        productId:
+                            product.product_id
+                    }
+                );
+            }
+        );
+
         actions.append(button);
     }
+
     listResults.append(actions);
     listResults.hidden = false;
+
     return true;
 }
 
-function readValue(spec, control) {
-    if (spec.type === "checkbox") {
+function readValue(
+    spec,
+    control
+) {
+    if (
+        spec.type === "checkbox"
+    ) {
         return control.checked;
     }
 
-    const value = control.value.trim();
+    const value =
+        control.value.trim();
 
     if (value === "") {
         if (control.required) {
-            throw new Error(`${spec.label}을(를) 입력해 주세요.`);
+            throw new Error(
+                `${spec.label}을(를) 입력해 주세요.`
+            );
         }
+
         return undefined;
     }
 
-    if (spec.type === "number") {
+    if (
+        spec.type === "number"
+    ) {
         return Number(value);
     }
 
     if (spec.type === "ids") {
-        const parts = value.split(",").map(part => part.trim());
-        const ids = parts.map(Number);
+        const parts =
+            value
+                .split(",")
+                .map(
+                    part =>
+                        part.trim()
+                );
+
+        const ids =
+            parts.map(Number);
 
         if (
-            parts.some(part => !/^\d+$/.test(part)) ||
-            ids.some(idValue =>
-                !Number.isSafeInteger(idValue) || idValue < 1
+            parts.some(
+                part =>
+                    !/^\d+$/.test(
+                        part
+                    )
+            ) ||
+            ids.some(
+                idValue =>
+                    !Number.isSafeInteger(
+                        idValue
+                    ) ||
+                    idValue < 1
             )
         ) {
             throw new Error(
@@ -1185,10 +3008,24 @@ function readValue(spec, control) {
         return ids;
     }
 
-    if (spec.type === "stringList") {
-        const values = value.split(",").map(part => part.trim());
+    if (
+        spec.type ===
+        "stringList"
+    ) {
+        const values =
+            value
+                .split(",")
+                .map(
+                    part =>
+                        part.trim()
+                );
 
-        if (values.some(part => part === "")) {
+        if (
+            values.some(
+                part =>
+                    part === ""
+            )
+        ) {
             throw new Error(
                 `${spec.label}을(를) 쉼표로 구분해 입력해 주세요.`
             );
@@ -1201,223 +3038,476 @@ function readValue(spec, control) {
 }
 
 function buildRequest() {
-    let path = selectedAction.path.startsWith("/api/")
-        ? selectedAction.path
-        : API_BASE + selectedAction.path;
-    const data = { ...selectedAction.fixedBody };
+    let path =
+        selectedAction.path.startsWith(
+            "/api/"
+        )
+            ? selectedAction.path
+            : API_BASE +
+              selectedAction.path;
 
-    for (const { spec, control } of inputs) {
-        if (control.disabled) continue;
+    const data = {
+        ...selectedAction.fixedBody
+    };
 
-        const value = readValue(spec, control);
-        if (value === undefined) continue;
+    for (
+        const {
+            spec,
+            control
+        } of inputs
+    ) {
+        if (control.disabled) {
+            continue;
+        }
+
+        const value =
+            readValue(
+                spec,
+                control
+            );
+
+        if (
+            value === undefined
+        ) {
+            continue;
+        }
 
         if (spec.path) {
             path = path.replace(
                 `{${spec.name}}`,
-                encodeURIComponent(String(value))
+                encodeURIComponent(
+                    String(value)
+                )
             );
         } else {
-            data[spec.name] = value;
+            data[spec.name] =
+                value;
         }
     }
 
     if (
         data.date_from &&
         data.date_to &&
-        data.date_to < data.date_from
+        data.date_to <
+            data.date_from
     ) {
-        throw new Error("종료일은 시작일 이후로 선택해 주세요.");
+        throw new Error(
+            "종료일은 시작일 이후로 선택해 주세요."
+        );
     }
 
     if (
         data.valid_from &&
         data.valid_to &&
-        data.valid_to < data.valid_from
+        data.valid_to <
+            data.valid_from
     ) {
-        throw new Error("쿠폰 사용 종료일을 확인해 주세요.");
+        throw new Error(
+            "쿠폰 사용 종료일을 확인해 주세요."
+        );
     }
 
     if (
-        data.discount_type === "PERCENT" &&
-        (data.discount_value < 1 || data.discount_value > 100)
+        data.discount_type ===
+            "PERCENT" &&
+        (
+            data.discount_value < 1 ||
+            data.discount_value > 100
+        )
     ) {
-        throw new Error("퍼센트 할인 값은 1~100으로 입력해 주세요.");
+        throw new Error(
+            "퍼센트 할인 값은 1~100으로 입력해 주세요."
+        );
     }
 
-    if (selectedAction.path === "/curations" && data.curation === "REMOVE") {
+    if (
+        selectedAction.path ===
+            "/curations" &&
+        data.curation === "REMOVE"
+    ) {
         data.curation = null;
     }
 
-    if (selectedAction.method === "GET") {
-        if (selectedAction.path === "/coupons") {
-            for (const name of ["date_from", "date_to"]) {
-                if (data[name]) data[name] += " 00:00:00";
+    if (
+        selectedAction.method ===
+        "GET"
+    ) {
+        if (
+            selectedAction.path ===
+            "/coupons"
+        ) {
+            for (
+                const name of [
+                    "date_from",
+                    "date_to"
+                ]
+            ) {
+                if (data[name]) {
+                    data[name] +=
+                        " 00:00:00";
+                }
             }
         }
-        const query = new URLSearchParams(data).toString();
+
+        const query =
+            new URLSearchParams(
+                data
+            ).toString();
 
         return {
             method: "GET",
-            url: query ? `${path}?${query}` : path
+            url: query
+                ? `${path}?${query}`
+                : path
         };
     }
 
     return {
-        method: selectedAction.method,
+        method:
+            selectedAction.method,
         url: path,
-        body: selectedAction.bodyFormat === "text" ? data.decision : data,
-        bodyFormat: selectedAction.bodyFormat
+        body:
+            selectedAction.bodyFormat ===
+            "text"
+                ? data.decision
+                : data,
+        bodyFormat:
+            selectedAction.bodyFormat
     };
 }
 
+installAdminUxStyles();
+buildSidebarActions();
 
-menuButtons.forEach(function (button) {
-    button.addEventListener("click", function () {
-        selectMenu(button);
-    });
-});
+menuButtons.forEach(
+    function (button) {
+        button.addEventListener(
+            "click",
+            function () {
+                selectMenu(button);
+            }
+        );
+    }
+);
 
-actionSelect.addEventListener("change", renderForm);
-form.addEventListener("input", updateConditionalFields);
-form.addEventListener("change", updateConditionalFields);
+actionSelect.addEventListener(
+    "change",
+    renderForm
+);
 
-async function refreshCategories(headers, requestVersion) {
+form.addEventListener(
+    "input",
+    updateConditionalFields
+);
+
+form.addEventListener(
+    "change",
+    updateConditionalFields
+);
+
+async function refreshCategories(
+    headers,
+    requestVersion
+) {
     try {
-        const response = await fetch("/api/categories", { headers });
-        const result = await response.json();
+        const response =
+            await fetch(
+                "/api/categories",
+                {
+                    headers
+                }
+            );
+
+        const result =
+            await response.json();
+
         if (
-            requestVersion === queryVersion &&
-            selectedMenuName === "catalog" &&
+            requestVersion ===
+                queryVersion &&
+            selectedMenuName ===
+                "catalog" &&
             response.ok &&
             result?.code === "ok"
         ) {
-            renderListResults(result, menus.catalog[0]);
+            renderListResults(
+                result,
+                menus.catalog[0]
+            );
         }
-    } catch (error) {
+    } catch (_) {
         return;
     }
 }
 
-form.addEventListener("submit", async function (event) {
-    event.preventDefault();
-    if (!selectedAction.implemented || !form.reportValidity()) {
-        return;
-    }
+form.addEventListener(
+    "submit",
+    async function (event) {
+        event.preventDefault();
 
-    let request;
-
-    try {
-        request = buildRequest();
-    } catch (error) {
-        setMessage(error.message, "error");
-        return;
-    }
-
-    const token = sessionStorage.getItem("accessToken");
-
-    if (!token) {
-        setMessage("관리자 로그인이 필요합니다.", "error");
-        return;
-    }
-
-    if (
-        request.method !== "GET" &&
-        !window.confirm("입력한 내용으로 진행할까요?")
-    ) {
-        return;
-    }
-
-    sendButton.disabled = true;
-    clearListResults();
-    setMessage("처리 중...");
-    const requestVersion = queryVersion;
-    const requestedAction = selectedAction;
-
-    const headers = {
-        Authorization: `Bearer ${token}`
-    };
-
-    if (request.body !== undefined) {
-        headers["Content-Type"] = request.bodyFormat === "text"
-            ? "text/plain"
-            : "application/json";
-    }
-
-    try {
-        const response = await fetch(request.url, {
-            method: request.method,
-            headers,
-            body: request.body === undefined
-                ? undefined
-                : request.bodyFormat === "text"
-                    ? request.body
-                    : JSON.stringify(request.body)
-        });
-
-        const result = await response.json().catch(() => null);
-
-        if (requestVersion !== queryVersion) {
+        if (
+            !selectedAction.implemented ||
+            !form.reportValidity()
+        ) {
             return;
         }
 
-        if (response.status === 401) {
-            sessionStorage.removeItem("accessToken");
-            window.location.replace("admin_login.jsp");
-            return;
-        }
+        let request;
 
-        if (!response.ok || result?.code !== "ok") {
+        try {
+            request =
+                buildRequest();
+        } catch (error) {
             setMessage(
-                result?.message ||
-                (response.status >= 500
-                    ? `서버 오류가 발생했습니다. (${response.status}) 백엔드 로그를 확인해 주세요.`
-                    : response.status === 403
-                        ? "관리자 권한이 없습니다. (403)"
-                    : response.status === 404
-                        ? "API 경로를 찾지 못했습니다. 백엔드 배포와 경로 매핑을 확인해 주세요. (404)"
-                    : `요청에 실패했습니다. (${response.status})`), "error");
-            if (requestedAction.path === "/sellers/{sellerId}/commission-rate" && result?.code === "no") {
-                setMessage("해당 판매자의 수수료율을 변경하지 못했습니다. 판매자 ID와 등록된 수수료율을 확인해 주세요.", "error");
-            }
+                error.message,
+                "error"
+            );
             return;
         }
 
-        if (request.method === "GET" && requestedAction.path === "/products/{productId}") {
-            if (!renderProductDetail(result)) {
-                setMessage("상품 상세 응답 형식을 확인해 주세요.", "error");
+        const token =
+            sessionStorage.getItem(
+                "accessToken"
+            );
+
+        if (!token) {
+            setMessage(
+                "관리자 로그인이 필요합니다.",
+                "error"
+            );
+            return;
+        }
+
+        if (
+            request.method !== "GET" &&
+            !window.confirm(
+                "입력한 내용으로 진행할까요?"
+            )
+        ) {
+            return;
+        }
+
+        sendButton.disabled = true;
+        clearListResults();
+
+        setMessage("처리 중...");
+
+        const requestVersion =
+            queryVersion;
+
+        const requestedAction =
+            selectedAction;
+
+        const headers = {
+            Authorization:
+                `Bearer ${token}`
+        };
+
+        if (
+            request.body !==
+            undefined
+        ) {
+            headers["Content-Type"] =
+                request.bodyFormat ===
+                "text"
+                    ? "text/plain"
+                    : "application/json";
+        }
+
+        try {
+            const response =
+                await fetch(
+                    request.url,
+                    {
+                        method:
+                            request.method,
+                        headers,
+                        body:
+                            request.body ===
+                            undefined
+                                ? undefined
+                                : request.bodyFormat ===
+                                  "text"
+                                    ? request.body
+                                    : JSON.stringify(
+                                        request.body
+                                    )
+                    }
+                );
+
+            const result =
+                await response
+                    .json()
+                    .catch(
+                        () => null
+                    );
+
+            if (
+                requestVersion !==
+                queryVersion
+            ) {
                 return;
             }
-            setMessage("상품 상세 조회가 완료되었습니다.", "success");
-        } else if (request.method === "GET" && LIST_VIEWS[requestedAction.path]) {
-            if (!renderListResults(result, requestedAction)) {
-                setMessage("조회 응답 형식이 규격서와 다릅니다.", "error");
+
+            if (
+                response.status ===
+                401
+            ) {
+                sessionStorage.removeItem(
+                    "accessToken"
+                );
+
+                window.location.replace(
+                    "admin_login.jsp"
+                );
+
                 return;
             }
-            setMessage("조회가 완료되었습니다.", "success");
-        } else {
-            setMessage(successMessage(requestedAction, request), "success");
-            if (["/categories", "/categories/{categoryId}"].includes(requestedAction.path)) {
-                await refreshCategories(headers, requestVersion);
+
+            if (
+                !response.ok ||
+                result?.code !== "ok"
+            ) {
+                setMessage(
+                    result?.message ||
+                    (
+                        response.status >= 500
+                            ? `서버 오류가 발생했습니다. (${response.status}) 백엔드 로그를 확인해 주세요.`
+                            : response.status ===
+                              403
+                                ? "관리자 권한이 없습니다. (403)"
+                                : response.status ===
+                                  404
+                                    ? "API 경로를 찾지 못했습니다. 백엔드 배포와 경로 매핑을 확인해 주세요. (404)"
+                                    : `요청에 실패했습니다. (${response.status})`
+                    ),
+                    "error"
+                );
+
+                if (
+                    requestedAction.path ===
+                        "/sellers/{sellerId}/commission-rate" &&
+                    result?.code ===
+                        "no"
+                ) {
+                    setMessage(
+                        "해당 판매자의 수수료율을 변경하지 못했습니다. 판매자 ID와 등록된 수수료율을 확인해 주세요.",
+                        "error"
+                    );
+                }
+
+                return;
             }
+
+            if (
+                request.method ===
+                    "GET" &&
+                requestedAction.path ===
+                    "/products/{productId}"
+            ) {
+                if (
+                    !renderProductDetail(
+                        result
+                    )
+                ) {
+                    setMessage(
+                        "상품 상세 응답 형식을 확인해 주세요.",
+                        "error"
+                    );
+                    return;
+                }
+
+                setMessage(
+                    "상품 상세 조회가 완료되었습니다.",
+                    "success"
+                );
+            } else if (
+                request.method ===
+                    "GET" &&
+                LIST_VIEWS[
+                    requestedAction.path
+                ]
+            ) {
+                if (
+                    !renderListResults(
+                        result,
+                        requestedAction
+                    )
+                ) {
+                    setMessage(
+                        "조회 응답 형식이 규격서와 다릅니다.",
+                        "error"
+                    );
+                    return;
+                }
+
+                setMessage(
+                    "조회가 완료되었습니다.",
+                    "success"
+                );
+            } else {
+                setMessage(
+                    successMessage(
+                        requestedAction,
+                        request
+                    ),
+                    "success"
+                );
+
+                if (
+                    [
+                        "/categories",
+                        "/categories/{categoryId}"
+                    ].includes(
+                        requestedAction.path
+                    )
+                ) {
+                    await refreshCategories(
+                        headers,
+                        requestVersion
+                    );
+                }
+            }
+        } catch (_) {
+            if (
+                requestVersion ===
+                queryVersion
+            ) {
+                setMessage(
+                    "서버에 연결할 수 없습니다.",
+                    "error"
+                );
+            }
+        } finally {
+            sendButton.disabled =
+                !selectedAction.implemented;
         }
-    } catch (error) {
-        if (requestVersion === queryVersion) {
-            setMessage("서버에 연결할 수 없습니다.", "error");
-        }
-    } finally {
-        sendButton.disabled = !selectedAction.implemented;
     }
-});
+);
 
 selectMenu(menuButtons[0]);
 
-const logoutButton = document.querySelector("#logout-button");
+const logoutButton =
+    document.querySelector(
+        "#logout-button"
+    );
 
-logoutButton.addEventListener("click", function () {
-    sessionStorage.removeItem("accessToken");
-    sessionStorage.removeItem("role");
-    sessionStorage.removeItem("adminName");
+logoutButton.addEventListener(
+    "click",
+    function () {
+        sessionStorage.removeItem(
+            "accessToken"
+        );
 
-    window.location.replace(logoutButton.dataset.loginUrl);
-});
+        sessionStorage.removeItem(
+            "role"
+        );
+
+        sessionStorage.removeItem(
+            "adminName"
+        );
+
+        window.location.replace(
+            logoutButton.dataset.loginUrl
+        );
+    }
+);
