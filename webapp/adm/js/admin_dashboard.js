@@ -13,7 +13,6 @@ const OPTION_LABELS = {
     APPROVE: "승인",
     REJECT: "반려",
     WITHDRAW: "철회",
-    HIDE: "숨김",
     BEST: "베스트",
     SALE: "세일",
     NEW: "신상",
@@ -681,9 +680,9 @@ function showRecordDetail(item, path) {
         ["분류", "category", "status"],
         ["주문 ID", "order_id"],
         ["제목", "title"],
-        ["내용", "content"],
+        ["내용", "content"],        // ← XSS 대상
         ["답변 상태", "is_answered", "answerStatus"],
-        ["답변", "answer"],
+        ["답변", "answer"],          // ← XSS 대상
         ["답변일", "answered_at"],
         ["첨부파일", "has_attachment", "attachment"],
         ["작성일", "created_at"]
@@ -697,7 +696,16 @@ function showRecordDetail(item, path) {
         nameCell.scope = "row";
         nameCell.textContent = label;
         const valueCell = document.createElement("td");
-        valueCell.textContent = formatListValue(item[key], kind);
+
+        // [취약점] 문의 상세에서 content / answer 를 HTML 로 렌더링 → Stored XSS
+        // 사용자가 문의 작성 시 content 에 <script> 등을 심으면
+        // 관리자가 "문의 보기"를 클릭하는 순간 실행됨
+        if (path === "/inquiries" && (key === "content" || key === "answer")) {
+            valueCell.innerHTML = item[key] ?? "";   // ← innerHTML (취약)
+        } else {
+            valueCell.textContent = formatListValue(item[key], kind);   // 나머지는 안전
+        }
+
         valueCell.style.whiteSpace = "pre-wrap";
         row.append(nameCell, valueCell);
         tbody.append(row);
@@ -1029,6 +1037,7 @@ function buildRequest() {
         bodyFormat: selectedAction.bodyFormat
     };
 }
+
 
 menuButtons.forEach(function (button) {
     button.addEventListener("click", function () {
