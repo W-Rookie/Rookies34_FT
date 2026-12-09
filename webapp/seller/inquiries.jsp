@@ -85,12 +85,13 @@
     class="question-display">
   </p>
 
-  <!-- 기존 답변 안내 -->
-  <p
+  <!-- 기존 답변 출력 영역 -->
+  <div
     id="existingAnswer"
     class="msg"
+    style="white-space: pre-wrap; overflow-wrap: anywhere;"
     hidden>
-  </p>
+  </div>
 
   <!-- 답변 등록 폼 -->
   <form id="answerForm">
@@ -142,6 +143,6 @@
      6. 실제 상품 문의 API 연동
      더미데이터 사용하지 않음
 ===================================== -->
-<script src="resources/js/seller/inquiries.js?v=lab-2"></script>
+<script src="resources/js/seller/inquiries.js?v=lab-3"></script>
 
 <%@ include file="include/footer.jsp" %>
