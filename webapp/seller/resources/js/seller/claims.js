@@ -1,4 +1,3 @@
-
 /**
  * claims.js - 판매자 취소·환불 관리
  *
@@ -11,6 +10,7 @@
  * - 클레임 ID URL 인코딩 미적용
  * - 클레임 처리 및 페이지네이션 업무 로직 유지
  */
+
 (function () {
   "use strict";
 
@@ -19,7 +19,7 @@
 
   const STATUS_LABEL = {
     PENDING: "처리 대기",
-    REQUESTED: "접수",
+    REQUESTED: "처리 대기",
     COMPLETED: "처리 완료",
     REJECTED: "반려"
   };
@@ -51,6 +51,7 @@
         return obj[name];
       }
     }
+
     return null;
   }
 
