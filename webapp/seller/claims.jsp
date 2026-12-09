@@ -1,4 +1,3 @@
-
 <%@ page contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" %>
 <%@ include file="include/header.jsp" %>
 
@@ -13,7 +12,7 @@
 
   <select id="claimStatus">
     <option value="">전체</option>
-    <option value="PENDING">처리 대기</option>
+    <option value="REQUESTED">처리 대기</option>
     <option value="COMPLETED">처리 완료</option>
     <option value="REJECTED">반려</option>
   </select>
