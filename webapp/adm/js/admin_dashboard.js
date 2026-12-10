@@ -89,28 +89,34 @@ const decision = () =>
         "APPROVE REJECT"
     );
 
+const MENU_PRESENTATION = {
+    users: { label: "구매자 관리", section: "회원 관리" },
+    sellers: { label: "판매자 관리", section: "회원 관리" },
+    products: { label: "상품 검증·승인", section: "상품·주문" },
+    catalog: { label: "카테고리·기획전", section: "상품·주문" },
+    orders: { label: "주문·배송 현황", section: "상품·주문" },
+    settlements: { label: "판매자 정산·수수료", section: "판매 운영" },
+    coupons: { label: "쿠폰 관리", section: "판매 운영" },
+    inquiries: { label: "1:1 문의 관리", section: "고객 지원" },
+    posts: { label: "공지사항·FAQ", section: "고객 지원" }
+};
+
 const menus = {
     users: [
         action(
-            "회원 목록 조회·검색",
+            "구매자 목록 조회",
             "GET",
             "/users",
             [
                 field(
                     "keyword",
-                    "아이디 또는 이름",
-                    optional
-                ),
-                choice(
-                    "role",
-                    "회원 구분",
-                    "BUYER SELLER",
+                    "구매자 아이디 또는 이름",
                     optional
                 ),
                 choice(
                     "status",
                     "현재 상태",
-                    "ACTIVE SUSPENDED WITHDRAWN PENDING APPROVED REJECTED",
+                    "ACTIVE SUSPENDED WITHDRAWN",
                     optional
                 ),
                 number(
@@ -123,16 +129,18 @@ const menus = {
                     }
                 )
             ],
-            true
+            true,
+            "json",
+            { role: "BUYER" }
         ),
         action(
-            "회원 상태 변경",
+            "구매자 상태 변경",
             "PATCH",
             "/users/{userId}/status",
             [
                 field(
                     "userId",
-                    "회원 ID",
+                    "구매자 ID",
                     {
                         path: true
                     }
@@ -156,6 +164,36 @@ const menus = {
     ],
 
     sellers: [
+        action(
+            "판매자 목록 조회",
+            "GET",
+            "/users",
+            [
+                field(
+                    "keyword",
+                    "판매자 아이디 또는 상호명",
+                    optional
+                ),
+                choice(
+                    "status",
+                    "현재 상태",
+                    "ACTIVE SUSPENDED WITHDRAWN PENDING APPROVED REJECTED",
+                    optional
+                ),
+                number(
+                    "page",
+                    "페이지",
+                    {
+                        ...optional,
+                        min: 1,
+                        defaultValue: 1
+                    }
+                )
+            ],
+            true,
+            "json",
+            { role: "SELLER" }
+        ),
         action(
             "입점 신청 목록 조회",
             "GET",
@@ -204,6 +242,32 @@ const menus = {
                             "decision",
                             "REJECT"
                         ]
+                    }
+                )
+            ],
+            true
+        ),
+        action(
+            "판매자 상태 변경",
+            "PATCH",
+            "/users/{userId}/status",
+            [
+                field(
+                    "userId",
+                    "판매자 ID",
+                    { path: true }
+                ),
+                choice(
+                    "status",
+                    "변경할 상태",
+                    "ACTIVE SUSPENDED"
+                ),
+                field(
+                    "memo",
+                    "사유",
+                    {
+                        ...optional,
+                        maxLength: 200
                     }
                 )
             ],
@@ -1117,6 +1181,12 @@ let selectedAction;
 let selectedMenuName = "";
 let inputs = [];
 let queryVersion = 0;
+let searchPanelOpen = false;
+let listTools;
+let listToolsHint;
+let searchToggleButton;
+let searchResetButton;
+let scheduledListLoad = 0;
 
 function installAdminUxStyles() {
     const style =
@@ -1134,6 +1204,18 @@ function installAdminUxStyles() {
 
         .admin-sidebar-actions[hidden] {
             display: none;
+        }
+
+        .admin-menu-section {
+            margin: 18px 10px 6px !important;
+            color: #8f99a8;
+            font-size: 12px;
+            font-weight: 800;
+            letter-spacing: 0.08em;
+        }
+
+        .admin-menu-section:first-child {
+            margin-top: 0 !important;
         }
 
         #admin-menu button[data-menu] {
@@ -1179,6 +1261,74 @@ function installAdminUxStyles() {
             background: #343a46;
             color: #fff;
             font-weight: 700;
+        }
+
+        .admin-list-tools {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            align-items: center;
+            justify-content: space-between;
+            margin: 0 0 14px;
+            padding: 12px 14px;
+            border: 1px solid #dfe3e8;
+            border-radius: 10px;
+            background: #fff;
+        }
+
+        .admin-list-tools[hidden] {
+            display: none;
+        }
+
+        .admin-list-tools__hint {
+            margin-right: auto;
+            color: #606874;
+            font-size: 14px;
+        }
+
+        .admin-list-tools button,
+        .admin-list-action,
+        .admin-detail-actions button,
+        .admin-product-action {
+            padding: 8px 12px;
+            border: 1px solid #cbd2dc;
+            border-radius: 7px;
+            background: #fff;
+            color: #252a32;
+            font: inherit;
+            cursor: pointer;
+        }
+
+        .admin-list-tools button:hover,
+        .admin-list-action:hover,
+        .admin-detail-actions button:hover,
+        .admin-product-action:hover {
+            border-color: #7d8a9b;
+            background: #f5f7fa;
+        }
+
+        .admin-list-tools__search {
+            border-color: #5a2a83 !important;
+            background: #5a2a83 !important;
+            color: #fff !important;
+            font-weight: 700 !important;
+        }
+
+        #admin-form.admin-search-form {
+            margin-top: 0;
+            margin-bottom: 18px;
+            border-color: #d8d0e1;
+            background: #fbf9fd;
+        }
+
+        #admin-form.admin-search-form::before {
+            display: block;
+            grid-column: 1 / -1;
+            margin-bottom: 12px;
+            color: #3e254f;
+            content: "검색 조건";
+            font-size: 16px;
+            font-weight: 800;
         }
 
         .admin-pagination {
@@ -1257,9 +1407,129 @@ function installAdminUxStyles() {
             width: 180px;
             background: #f3f4f6;
         }
+
+        @media (max-width: 700px) {
+            .admin-list-tools {
+                align-items: stretch;
+            }
+
+            .admin-list-tools__hint {
+                width: 100%;
+            }
+
+            .admin-list-tools button {
+                flex: 1;
+            }
+        }
     `;
 
     document.head.append(style);
+}
+
+function decorateSidebarMenus() {
+    let previousSection = "";
+
+    for (const menuButton of menuButtons) {
+        const menuName = menuButton.dataset.menu;
+        const presentation = MENU_PRESENTATION[menuName];
+        if (!presentation) continue;
+
+        menuButton.textContent = presentation.label;
+        if (presentation.section === previousSection) continue;
+
+        const item = menuButton.closest("li");
+        if (!item?.parentElement) continue;
+
+        const section = document.createElement("li");
+        section.className = "admin-menu-section";
+        section.textContent = presentation.section;
+        item.parentElement.insertBefore(section, item);
+        previousSection = presentation.section;
+    }
+}
+
+function isListAction(item = selectedAction) {
+    return item?.method === "GET" && Boolean(LIST_VIEWS[item.path]);
+}
+
+function listFilterInputs() {
+    return inputs.filter(({ spec }) => !spec.path && spec.name !== "page");
+}
+
+function buildListTools() {
+    listTools = document.createElement("div");
+    listTools.className = "admin-list-tools";
+    listTools.hidden = true;
+
+    listToolsHint = document.createElement("span");
+    listToolsHint.className = "admin-list-tools__hint";
+
+    searchResetButton = document.createElement("button");
+    searchResetButton.type = "button";
+    searchResetButton.textContent = "검색 초기화";
+    searchResetButton.hidden = true;
+    searchResetButton.addEventListener("click", function () {
+        form.reset();
+        const pageControl = form.elements.namedItem("page");
+        if (pageControl) pageControl.value = "1";
+        updateConditionalFields();
+        form.requestSubmit();
+    });
+
+    searchToggleButton = document.createElement("button");
+    searchToggleButton.type = "button";
+    searchToggleButton.className = "admin-list-tools__search";
+    searchToggleButton.addEventListener("click", function () {
+        searchPanelOpen = !searchPanelOpen;
+        syncListSearchUi();
+
+        if (searchPanelOpen) {
+            const firstControl = listFilterInputs()
+                .map(({ control }) => control)
+                .find(control => !control.disabled && !control.closest("div")?.hidden);
+            firstControl?.focus();
+        }
+    });
+
+    listTools.append(
+        listToolsHint,
+        searchResetButton,
+        searchToggleButton
+    );
+    form.insertAdjacentElement("beforebegin", listTools);
+}
+
+function syncListSearchUi() {
+    const listMode = isListAction();
+    const hasFilters = listMode && listFilterInputs().length > 0;
+
+    listTools.hidden = !hasFilters;
+    form.classList.toggle("admin-search-form", listMode);
+    form.hidden = listMode && (!hasFilters || !searchPanelOpen);
+
+    if (!hasFilters) return;
+
+    listToolsHint.textContent = searchPanelOpen
+        ? "필요한 조건만 입력한 뒤 검색해 주세요."
+        : "전체 목록을 표시하고 있습니다. 필요한 경우에만 검색 조건을 여세요.";
+    searchToggleButton.textContent = searchPanelOpen
+        ? "검색 조건 닫기"
+        : "검색 조건";
+    searchToggleButton.setAttribute(
+        "aria-expanded",
+        String(searchPanelOpen)
+    );
+    searchResetButton.hidden = !searchPanelOpen;
+}
+
+function scheduleSelectedListLoad() {
+    window.clearTimeout(scheduledListLoad);
+    if (!isListAction()) return;
+
+    const actionToLoad = selectedAction;
+    scheduledListLoad = window.setTimeout(function () {
+        if (selectedAction === actionToLoad) form.requestSubmit();
+    }, 0);
 }
 
 function buildSidebarActions() {
@@ -1568,6 +1838,12 @@ function renderForm() {
             )
         ];
 
+    searchPanelOpen = false;
+
+    if (selectedMenuName !== "catalog") {
+        clearListResults();
+    }
+
     fields.replaceChildren();
 
     inputs =
@@ -1610,6 +1886,8 @@ function renderForm() {
     }
 
     updateConditionalFields();
+    syncListSearchUi();
+    scheduleSelectedListLoad();
 }
 
 function actionButtonLabel() {
@@ -1621,10 +1899,13 @@ function actionButtonLabel() {
             name
         )?.value;
 
-    if (
-        selectedAction.method ===
-        "GET"
-    ) {
+    if (isListAction()) {
+        return listFilterInputs().length > 0
+            ? "검색하기"
+            : "목록 새로고침";
+    }
+
+    if (selectedAction.method === "GET") {
         return "조회하기";
     }
 
@@ -1691,8 +1972,10 @@ function actionButtonLabel() {
     }
 
     return ({
-        "회원 상태 변경":
-            "회원 상태 변경하기",
+        "구매자 상태 변경":
+            "구매자 상태 변경하기",
+        "판매자 상태 변경":
+            "판매자 상태 변경하기",
         "상품 승인":
             "상품 승인하기",
         "상품 반려":
@@ -1816,13 +2099,6 @@ function successMessage(
 
 function updateConditionalFields() {
     queryVersion += 1;
-
-    if (
-        selectedMenuName !==
-        "catalog"
-    ) {
-        clearListResults();
-    }
 
     for (
         const {
@@ -3763,7 +4039,9 @@ function renderListResults(
                     );
 
                     if (
-                        isSellerList
+                        isSellerList &&
+                        item.status ===
+                            "PENDING"
                     ) {
                         const approvalButton =
                             document
@@ -4462,7 +4740,9 @@ function buildRequest() {
 }
 
 installAdminUxStyles();
+decorateSidebarMenus();
 buildSidebarActions();
+buildListTools();
 
 menuButtons.forEach(
     function (button) {
@@ -4484,12 +4764,40 @@ actionSelect.addEventListener(
 
 form.addEventListener(
     "input",
-    updateConditionalFields
+    function (event) {
+        if (
+            isListAction() &&
+            event.target?.name !== "page"
+        ) {
+            const pageControl =
+                form.elements.namedItem(
+                    "page"
+                );
+            if (pageControl) {
+                pageControl.value = "1";
+            }
+        }
+        updateConditionalFields();
+    }
 );
 
 form.addEventListener(
     "change",
-    updateConditionalFields
+    function (event) {
+        if (
+            isListAction() &&
+            event.target?.name !== "page"
+        ) {
+            const pageControl =
+                form.elements.namedItem(
+                    "page"
+                );
+            if (pageControl) {
+                pageControl.value = "1";
+            }
+        }
+        updateConditionalFields();
+    }
 );
 
 async function refreshCategories(
