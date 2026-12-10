@@ -1,10 +1,9 @@
-
 <%@ page contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" %>
 <%@ include file="include/header.jsp" %>
 
 <h2>출금</h2>
 
-<!-- seller-ui-build: SELLER-CLEAN-20261125-R5 -->
+<!-- seller-ui-build: SELLER-CLEAN-20261210-R6 -->
 
 <%-- =====================================
      1. S-08 출금 신청
@@ -21,14 +20,7 @@
     <strong id="availableAmount">-</strong>
   </p>
 
-  <!--
-    실습용 금액 입력 폼
-
-    - 숫자 형식 제한 없음
-    - 최소 금액 제한 없음
-    - 정수 단위 제한 없음
-    - 빈칸 검사는 withdraw.js에서 수행
-  -->
+  <!-- 출금 금액 입력 폼 -->
   <form id="withdrawForm" novalidate>
 
     <label for="amount">출금 금액(원)</label>
@@ -60,13 +52,22 @@
 <%-- =====================================
      2. S-09 출금 내역
      GET /api/seller/withdrawals?page=N
+
+     - 전체 출금 내역 조회
+     - 신청일 최신순 정렬
+     - 페이지당 10건 출력
 ===================================== --%>
 
 <h3>출금 내역</h3>
 
-<p>
-  총 <strong id="totalCount">0</strong>건
-</p>
+<div class="list-meta">
+
+  <p>
+    총 <strong id="totalCount">0</strong>건
+    <small>신청일 최신순 · 페이지당 10건</small>
+  </p>
+
+</div>
 
 <div class="table-scroll">
 
@@ -95,6 +96,10 @@
 <%-- =====================================
      3. 페이지네이션
      withdraw.js에서 동적으로 생성
+
+     - 페이지당 10건
+     - 페이지 번호 최대 5개
+     - 처음 / 이전 / 다음 / 마지막 이동
 ===================================== --%>
 
 <div
@@ -111,6 +116,6 @@
      S-09 출금 내역 조회
 ===================================== --%>
 
-<script src="resources/js/seller/withdraw.js?v=lab-withdraw-minimal-2"></script>
+<script src="resources/js/seller/withdraw.js?v=lab-withdraw-minimal-3"></script>
 
 <%@ include file="include/footer.jsp" %>
