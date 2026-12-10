@@ -1,22 +1,25 @@
-
 /**
  * withdraw.js - 판매자 출금 신청 및 내역 (S-08, S-09)
  *
- * POST /api/seller/withdrawals          { amount }
+ * POST /api/seller/withdrawals { amount }
  * GET  /api/seller/withdrawals?page=N
  *
- * 격리된 취약점 진단 실습용
- * - 출금 내역의 동적 HTML 출력 이스케이프 제거
- * - 금액 범위·정수·출금 가능액 비교 검증 제거
- * - 입력값 누락 방지와 중복 신청 방지는 유지
- * - 실제 API, 상태 표시, 페이지네이션 유지
+ * 실제 API 연동 / 더미데이터 미사용
+ *
+ * - 전체 출금 내역 조회
+ * - 페이지당 10건 출력
+ * - 신청일 최신순 정렬
+ * - requested_at / created_at 지원
+ * - 페이지 버튼: « ‹ 1 2 3 4 5 › »
  */
+
 (function () {
   "use strict";
 
   const $ = (id) => document.getElementById(id);
-  const PAGE_SIZE = 20;
-  const MAX_LAST_PAGE_SCAN = 100;
+
+  const PAGE_SIZE = 10;
+  const MAX_FETCH_PAGES = 100;
 
   const STATUS_LABEL = {
     REQUESTED: "신청",
@@ -25,30 +28,30 @@
   };
 
   let currentPage = 1;
-  let maxKnownPage = 1;
-  let lastPage = null;
+  let allWithdrawals = [];
   let loadSequence = 0;
   let submitting = false;
 
-  // 브라우저 기본 검증 비활성화
   $("withdrawForm").noValidate = true;
 
   // =====================================
-  // 1. 표시 및 공통 API
+  // 1. 공통 출력 함수
   // =====================================
 
   function td(value) {
     const cell = document.createElement("td");
 
-    // 실습용: 서버 응답을 HTML로 해석
-    cell.innerHTML =
-      value === null || value === undefined
+    cell.textContent =
+      value === null ||
+      value === undefined ||
+      value === ""
         ? "-"
         : String(value);
 
     return cell;
   }
 
+  // 금액 표시
   function won(value) {
     if (
       value === null ||
@@ -65,20 +68,67 @@
       : "-";
   }
 
+  // 신청일 필드 확인
+  function getRequestedAt(w) {
+    return (
+      w.requested_at ||
+      w.created_at ||
+      w.requestedAt ||
+      w.createdAt ||
+      ""
+    );
+  }
+
+  // 신청일 출력 형식
+  function formatDate(value) {
+    if (!value) {
+      return "-";
+    }
+
+    return String(value)
+      .replace("T", " ")
+      .replace(/\.\d+(?=Z|[+-]\d{2}:\d{2}|$)/, "");
+  }
+
+  // 날짜 비교용 시간값
+  function getDateTime(value) {
+    if (!value) {
+      return -Infinity;
+    }
+
+    const normalized = String(value)
+      .trim()
+      .replace(" ", "T");
+
+    const time = Date.parse(normalized);
+
+    return Number.isFinite(time)
+      ? time
+      : -Infinity;
+  }
+
+  // 테이블 안내 메시지
   function showMessage(message) {
     const tr = document.createElement("tr");
     const cell = td(message);
 
     cell.colSpan = 4;
+
     tr.appendChild(cell);
 
     $("withdrawTbody").replaceChildren(tr);
   }
 
+  // =====================================
+  // 2. 실제 출금 내역 API 조회
+  // =====================================
+
   async function fetchWithdrawals(page) {
     const data = await api.get(
       "/seller/withdrawals",
-      { page: page }
+      {
+        page: page
+      }
     );
 
     if (
@@ -95,36 +145,154 @@
   }
 
   // =====================================
-  // 2. 페이지네이션
+  // 3. 전체 출금 내역 조회
+  // =====================================
+
+  async function fetchAllWithdrawals(sequence) {
+    const all = [];
+
+    // 중복 데이터 방지
+    const seenIds = new Set();
+
+    let availableAmount = null;
+
+    for (
+      let page = 1;
+      page <= MAX_FETCH_PAGES + 1;
+      page++
+    ) {
+      const data =
+        await fetchWithdrawals(page);
+
+      // 이전 조회 요청 무시
+      if (sequence !== loadSequence) {
+        return null;
+      }
+
+      // 출금 가능액 저장
+      if (
+        availableAmount === null &&
+        data.available_amount !== undefined &&
+        data.available_amount !== null
+      ) {
+        availableAmount =
+          data.available_amount;
+      }
+
+      const list = data.withdrawals;
+
+      // 더 이상 조회할 데이터가 없는 경우
+      if (list.length === 0) {
+        return {
+          withdrawals: all,
+          available_amount: availableAmount
+        };
+      }
+
+      if (page > MAX_FETCH_PAGES) {
+        throw new Error(
+          "출금 내역 조회 한도 초과"
+        );
+      }
+
+      let addedCount = 0;
+
+      // 출금 내역 추가
+      list.forEach(function (w) {
+        const id = String(w.withdrawal_id);
+
+        if (!seenIds.has(id)) {
+          seenIds.add(id);
+          all.push(w);
+          addedCount++;
+        }
+      });
+
+      // 서버가 동일한 페이지를 반복 반환하는 경우
+      if (addedCount === 0) {
+        throw new Error(
+          "출금 API가 동일한 페이지를 반복 반환합니다."
+        );
+      }
+    }
+
+    throw new Error(
+      "전체 출금 내역을 불러오지 못했습니다."
+    );
+  }
+
+  // =====================================
+  // 4. 출금 내역 최신순 정렬
+  // =====================================
+
+  function sortWithdrawals(list) {
+    return list.slice().sort(
+      function (a, b) {
+
+        const dateA = getDateTime(
+          getRequestedAt(a)
+        );
+
+        const dateB = getDateTime(
+          getRequestedAt(b)
+        );
+
+        // 신청일 최신순
+        if (dateA !== dateB) {
+          return dateB > dateA ? 1 : -1;
+        }
+
+        // 신청일이 동일하거나
+        // 두 데이터 모두 신청일이 없는 경우
+        // 출금 신청 ID 내림차순
+        return (
+          Number(b.withdrawal_id) -
+          Number(a.withdrawal_id)
+        );
+      }
+    );
+  }
+
+  // =====================================
+  // 5. 페이지네이션
   // « ‹ 1 2 3 4 5 › »
   // =====================================
 
   function renderPager() {
     const pager = $("pager");
+
     pager.replaceChildren();
 
-    const knownEnd =
-      lastPage === null
-        ? maxKnownPage
-        : lastPage;
+    const totalPages = Math.max(
+      1,
+      Math.ceil(
+        allWithdrawals.length / PAGE_SIZE
+      )
+    );
 
+    // 데이터가 없는 경우 페이지 버튼 생략
+    if (allWithdrawals.length === 0) {
+      return;
+    }
+
+    // 최대 5개의 페이지 번호 표시
     const start = Math.max(
       1,
-      Math.min(currentPage - 2, knownEnd - 4)
+      Math.min(
+        currentPage - 2,
+        totalPages - 4
+      )
     );
 
     const end = Math.min(
-      knownEnd,
+      totalPages,
       start + 4
     );
 
     const isFirst = currentPage === 1;
 
     const isLast =
-      lastPage !== null &&
-      currentPage >= lastPage;
-
-    const hasNext = currentPage < knownEnd;
+      currentPage === totalPages;
 
     function add(
       label,
@@ -132,28 +300,36 @@
       cssClass,
       disabled,
       active,
-      ariaLabel,
-      handler
+      ariaLabel
     ) {
-      const b = document.createElement("button");
+      const b = document.createElement(
+        "button"
+      );
 
       b.type = "button";
       b.textContent = label;
       b.className = cssClass;
       b.disabled = disabled;
 
-      b.setAttribute("aria-label", ariaLabel);
+      b.setAttribute(
+        "aria-label",
+        ariaLabel
+      );
 
       if (active) {
         b.classList.add("active");
-        b.setAttribute("aria-current", "page");
+
+        b.setAttribute(
+          "aria-current",
+          "page"
+        );
       }
 
       if (!disabled) {
         b.addEventListener(
           "click",
-          handler || function () {
-            loadWithdrawals(target);
+          function () {
+            renderPage(target);
           }
         );
       }
@@ -181,15 +357,19 @@
       "이전 페이지"
     );
 
-    // 페이지 번호 최대 5개
-    for (let p = start; p <= end; p++) {
+    // 페이지 번호
+    for (
+      let page = start;
+      page <= end;
+      page++
+    ) {
       add(
-        String(p),
-        p,
+        String(page),
+        page,
         "page-btn",
-        p === currentPage,
-        p === currentPage,
-        p + "페이지"
+        page === currentPage,
+        page === currentPage,
+        page + "페이지"
       );
     }
 
@@ -198,7 +378,7 @@
       "›",
       currentPage + 1,
       "nav-btn",
-      !hasNext,
+      isLast,
       false,
       "다음 페이지"
     );
@@ -206,153 +386,153 @@
     // 마지막 페이지
     add(
       "»",
-      lastPage,
+      totalPages,
       "nav-btn",
       isLast,
       false,
-      "마지막 페이지",
-      function () {
-        if (lastPage !== null) {
-          loadWithdrawals(lastPage);
-        } else {
-          findLastPage();
-        }
-      }
+      "마지막 페이지"
     );
   }
 
   // =====================================
-  // 3. 출금 내역 출력
+  // 6. 출금 내역 화면 출력
   // =====================================
 
-  function renderWithdrawals(list, data) {
+  function renderPage(page) {
+    const totalPages = Math.max(
+      1,
+      Math.ceil(
+        allWithdrawals.length / PAGE_SIZE
+      )
+    );
+
+    currentPage = Math.max(
+      1,
+      Math.min(
+        Number(page) || 1,
+        totalPages
+      )
+    );
+
     const tbody = $("withdrawTbody");
+
     tbody.replaceChildren();
 
+    // 전체 출금 내역 건수
     $("totalCount").textContent =
-      String(data.num ?? list.length);
+      String(allWithdrawals.length);
 
-    // 출금 가능액 표시만 유지
-    // 신청 금액과 비교하지 않음
-    $("availableAmount").textContent =
-      won(data.available_amount);
+    // 페이지별 시작 위치
+    const start =
+      (currentPage - 1) * PAGE_SIZE;
 
+    // 페이지당 10건 출력
+    const list = allWithdrawals.slice(
+      start,
+      start + PAGE_SIZE
+    );
+
+    // 출금 내역이 없는 경우
     if (list.length === 0) {
-      showMessage("출금 내역이 없습니다.");
+      showMessage(
+        "출금 내역이 없습니다."
+      );
+
+      renderPager();
       return;
     }
 
     list.forEach(function (w) {
-      const tr = document.createElement("tr");
+      const tr = document.createElement(
+        "tr"
+      );
 
       // 출금 신청 ID
-      tr.appendChild(td(w.withdrawal_id));
+      tr.appendChild(
+        td(w.withdrawal_id)
+      );
 
       // 출금 신청일
-      tr.appendChild(td(w.created_at));
+      tr.appendChild(
+        td(
+          formatDate(
+            getRequestedAt(w)
+          )
+        )
+      );
 
       // 출금 신청 금액
-      tr.appendChild(td(won(w.amount)));
-
-      // 출금 상태
       tr.appendChild(
-        td(STATUS_LABEL[w.status] || w.status)
+        td(
+          won(w.amount)
+        )
+      );
+
+      // 출금 처리 상태
+      tr.appendChild(
+        td(
+          STATUS_LABEL[w.status] ||
+          w.status
+        )
       );
 
       tbody.appendChild(tr);
     });
+
+    renderPager();
   }
 
   // =====================================
-  // 4. 출금 내역 조회 (S-09)
+  // 7. 출금 내역 조회 (S-09)
   // =====================================
 
   async function loadWithdrawals(page) {
     const sequence = ++loadSequence;
 
-    currentPage = Math.max(
-      1,
-      Number(page) || 1
+    showMessage(
+      "출금 내역을 불러오는 중..."
     );
 
-    showMessage("출금 내역을 불러오는 중...");
     $("pager").replaceChildren();
 
     try {
-      const data = await fetchWithdrawals(currentPage);
-
-      if (sequence !== loadSequence) {
-        return;
-      }
-
-      const list = data.withdrawals;
+      const data =
+        await fetchAllWithdrawals(sequence);
 
       if (
-        list.length === 0 &&
-        currentPage > 1
+        sequence !== loadSequence ||
+        data === null
       ) {
-        lastPage = currentPage - 1;
-        maxKnownPage = lastPage;
-
-        await loadWithdrawals(lastPage);
         return;
       }
 
-      renderWithdrawals(list, data);
-
-      maxKnownPage = Math.max(
-        maxKnownPage,
-        currentPage
+      // 전체 내역 신청일 최신순 정렬
+      allWithdrawals = sortWithdrawals(
+        data.withdrawals
       );
 
-      // 다음 페이지 존재 확인
-      if (list.length < PAGE_SIZE) {
-        lastPage = currentPage;
-        maxKnownPage = currentPage;
+      // 전체 출금 내역 건수 표시
+      $("totalCount").textContent =
+        String(allWithdrawals.length);
 
-      } else if (lastPage === null) {
-        try {
-          const nextData =
-            await fetchWithdrawals(currentPage + 1);
+      // 출금 가능액 표시
+      $("availableAmount").textContent =
+        won(data.available_amount);
 
-          if (sequence !== loadSequence) {
-            return;
-          }
-
-          if (nextData.withdrawals.length > 0) {
-            maxKnownPage = Math.max(
-              maxKnownPage,
-              currentPage + 1
-            );
-          } else {
-            lastPage = currentPage;
-            maxKnownPage = currentPage;
-          }
-
-        } catch (probeError) {
-          if (sequence !== loadSequence) {
-            return;
-          }
-
-          console.warn(
-            "다음 출금 페이지 확인 실패:",
-            probeError
-          );
-        }
-      }
-
-      if (sequence !== loadSequence) {
-        return;
-      }
-
-      renderPager();
+      // 출금 내역 화면 출력
+      renderPage(page);
 
     } catch (err) {
-      if (sequence !== loadSequence) {
+      if (
+        sequence !== loadSequence
+      ) {
         return;
       }
 
-      if (err && err.message === "UNAUTHORIZED") {
+      if (
+        err &&
+        err.message === "UNAUTHORIZED"
+      ) {
         return;
       }
 
@@ -361,8 +541,12 @@
         err
       );
 
+      allWithdrawals = [];
+
       $("totalCount").textContent = "0";
-      $("availableAmount").textContent = "-";
+
+      $("availableAmount").textContent =
+        "-";
 
       showMessage(
         "출금 내역을 불러오지 못했습니다."
@@ -373,89 +557,7 @@
   }
 
   // =====================================
-  // 5. 마지막 페이지 탐색
-  // =====================================
-
-  async function findLastPage() {
-    if (lastPage !== null) {
-      await loadWithdrawals(lastPage);
-      return;
-    }
-
-    const sequence = ++loadSequence;
-
-    const originalPage = currentPage;
-    const startPage = maxKnownPage;
-
-    $("pager")
-      .querySelectorAll("button")
-      .forEach(function (b) {
-        b.disabled = true;
-      });
-
-    showMessage(
-      "마지막 페이지를 확인하는 중..."
-    );
-
-    try {
-      for (
-        let p = startPage;
-        p < startPage + MAX_LAST_PAGE_SCAN;
-        p++
-      ) {
-        const data = await fetchWithdrawals(p);
-
-        if (sequence !== loadSequence) {
-          return;
-        }
-
-        if (data.withdrawals.length < PAGE_SIZE) {
-          lastPage =
-            data.withdrawals.length === 0 && p > 1
-              ? p - 1
-              : p;
-
-          maxKnownPage = lastPage;
-
-          await loadWithdrawals(lastPage);
-          return;
-        }
-
-        maxKnownPage = Math.max(
-          maxKnownPage,
-          p
-        );
-      }
-
-      throw new Error(
-        "마지막 페이지 확인 한도 초과"
-      );
-
-    } catch (err) {
-      if (sequence !== loadSequence) {
-        return;
-      }
-
-      if (err && err.message === "UNAUTHORIZED") {
-        return;
-      }
-
-      console.error(
-        "마지막 출금 페이지 확인 실패:",
-        err
-      );
-
-      alert(
-        "마지막 페이지를 확인하지 못했습니다.\n" +
-        "이전/다음 페이지로 이동해 주세요."
-      );
-
-      await loadWithdrawals(originalPage);
-    }
-  }
-
-  // =====================================
-  // 6. 출금 신청 (S-08)
+  // 8. 출금 신청 (S-08)
   // =====================================
 
   $("withdrawForm").addEventListener(
@@ -468,33 +570,36 @@
         return;
       }
 
-      const raw = $("amount").value.trim();
+      const raw =
+        $("amount").value.trim();
 
-      // 빈칸만 확인
+      // 입력값 누락 확인
       if (!raw) {
-        alert("출금 금액을 입력해 주세요.");
+        alert(
+          "출금 금액을 입력해 주세요."
+        );
         return;
       }
 
-      // 금액 형식·범위·잔액 검증 없음
-      // 숫자 변환이 가능하면 number로 전송
-      // 불가능하면 입력 문자열을 그대로 전송
       const parsedAmount = Number(raw);
 
-      const amount = Number.isFinite(parsedAmount)
-        ? parsedAmount
-        : raw;
+      const amount =
+        Number.isFinite(parsedAmount)
+          ? parsedAmount
+          : raw;
 
-      // 신청 확인창 유지
+      // 신청 확인창
       if (
         !confirm(
-          raw + "원을 출금 신청하시겠습니까?"
+          raw +
+          "원을 출금 신청하시겠습니까?"
         )
       ) {
         return;
       }
 
       submitting = true;
+
       $("withdrawBtn").disabled = true;
 
       try {
@@ -506,7 +611,10 @@
           }
         );
 
-        if (!result || result.code !== "ok") {
+        if (
+          !result ||
+          result.code !== "ok"
+        ) {
           throw new Error(
             "출금 신청 API 응답 오류"
           );
@@ -520,15 +628,17 @@
         // 입력값 초기화
         $("amount").value = "";
 
-        // 페이지네이션 초기화
-        maxKnownPage = 1;
-        lastPage = null;
+        // 페이지 초기화
+        currentPage = 1;
 
-        // 출금 내역 다시 조회
+        // 최신 출금 내역 다시 조회
         await loadWithdrawals(1);
 
       } catch (err) {
-        if (err && err.message !== "UNAUTHORIZED") {
+        if (
+          err &&
+          err.message !== "UNAUTHORIZED"
+        ) {
           console.error(
             "출금 신청 실패:",
             err
@@ -543,13 +653,14 @@
 
       } finally {
         submitting = false;
+
         $("withdrawBtn").disabled = false;
       }
     }
   );
 
   // =====================================
-  // 7. 최초 출금 내역 조회
+  // 9. 최초 출금 내역 조회
   // =====================================
 
   loadWithdrawals(1);
