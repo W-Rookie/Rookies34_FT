@@ -10,7 +10,7 @@ async function load() {
       <button type="button" class="faq-q"><span class="badge">${LABEL.faqCategory[f.faq_category] || f.faq_category}</span>${f.title}</button>
       <div class="faq-a pre-wrap" hidden>${f.content}</div>
     </li>`).join('') : '<li class="empty">등록된 질문이 없습니다.</li>';
-  renderPagination(document.getElementById('pagination'), page, res.num, (p) => { page = p; load(); });
+  renderPagination(document.getElementById('pagination'), page, res.num, (p) => { page = p; load(); }, SMALL_PAGE_SIZE);
 }
 
 // 질문 누르면 답변 열고 닫기

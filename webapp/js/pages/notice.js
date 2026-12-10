@@ -18,7 +18,7 @@ async function loadList() {
       </tbody>
     </table>
     <div class="pagination" id="pagination"></div>`;
-  renderPagination(document.getElementById('pagination'), page, res.num, (p) => { page = p; loadList(); });
+  renderPagination(document.getElementById('pagination'), page, res.num, (p) => { page = p; loadList(); }, SMALL_PAGE_SIZE);
 }
 
 async function loadDetail() {
