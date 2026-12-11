@@ -1246,6 +1246,41 @@ const backToListButton =
         "#back-to-list-button"
     );
 
+const inlineFormHost =
+    document.querySelector(
+        "#inline-form-host"
+    );
+
+const formPanel =
+    document.querySelector(
+        "#admin-form-panel"
+    );
+
+const actionDialog =
+    document.querySelector(
+        "#admin-action-dialog"
+    );
+
+const dialogFormHost =
+    document.querySelector(
+        "#dialog-form-host"
+    );
+
+const dialogActionTitle =
+    document.querySelector(
+        "#dialog-action-title"
+    );
+
+const dialogActionDescription =
+    document.querySelector(
+        "#dialog-action-description"
+    );
+
+const dialogCloseButton =
+    document.querySelector(
+        "#dialog-close-button"
+    );
+
 const actionSelect =
     document.querySelector(
         "#action-select"
@@ -1558,6 +1593,10 @@ function isListAction(item = selectedAction) {
     return item?.method === "GET" && Boolean(LIST_VIEWS[item.path]);
 }
 
+function isMutationAction(item = selectedAction) {
+    return Boolean(item) && item.method !== "GET";
+}
+
 function listFilterInputs() {
     return inputs.filter(({ spec }) => !spec.path && spec.name !== "page");
 }
@@ -1715,20 +1754,6 @@ function buildSidebarActions() {
             button.dataset.crud =
                 crud.key;
 
-            const badge =
-                document.createElement(
-                    "span"
-                );
-
-            badge.className =
-                "admin-sidebar-action__badge";
-
-            badge.dataset.crud =
-                crud.key;
-
-            badge.textContent =
-                crud.label;
-
             const actionLabel =
                 document.createElement(
                     "span"
@@ -1740,10 +1765,7 @@ function buildSidebarActions() {
             actionLabel.textContent =
                 item.label;
 
-            button.append(
-                badge,
-                actionLabel
-            );
+            button.append(actionLabel);
 
             button.setAttribute(
                 "aria-label",
@@ -1892,6 +1914,86 @@ function selectedListActionIndex() {
     );
 }
 
+function activateListAction() {
+    const listIndex =
+        selectedListActionIndex();
+
+    if (listIndex < 0) {
+        return false;
+    }
+
+    actionSelect.value =
+        String(listIndex);
+
+    renderForm();
+    return true;
+}
+
+function openActionDialog() {
+    dialogActionTitle.textContent =
+        selectedAction.label;
+
+    dialogActionDescription.textContent =
+        actionDescription(
+            selectedAction
+        );
+
+    dialogFormHost.append(formPanel);
+
+    if (actionDialog.open) {
+        return;
+    }
+
+    if (
+        typeof actionDialog.showModal ===
+        "function"
+    ) {
+        actionDialog.showModal();
+    } else {
+        actionDialog.setAttribute(
+            "open",
+            ""
+        );
+    }
+}
+
+function closeActionDialog() {
+    if (!actionDialog.open) {
+        return;
+    }
+
+    if (
+        typeof actionDialog.close ===
+        "function"
+    ) {
+        actionDialog.close();
+    } else {
+        actionDialog.removeAttribute(
+            "open"
+        );
+    }
+}
+
+function syncActionFormPlacement() {
+    if (
+        isMutationAction()
+    ) {
+        openActionDialog();
+        return;
+    }
+
+    closeActionDialog();
+    inlineFormHost.append(formPanel);
+}
+
+function dismissMutationAction() {
+    closeActionDialog();
+
+    if (!activateListAction()) {
+        renderActionOverview();
+    }
+}
+
 function renderActionOverview() {
     const presentation =
         MENU_PRESENTATION[
@@ -1965,10 +2067,17 @@ function renderActionOverview() {
     const listIndex =
         selectedListActionIndex();
 
-    backToListButton.hidden =
-        listIndex < 0 ||
-        Number(actionSelect.value) ===
-            listIndex;
+    if (!isMutationAction()) {
+        backToListButton.hidden = true;
+        return;
+    }
+
+    backToListButton.hidden = false;
+
+    backToListButton.textContent =
+        listIndex >= 0
+            ? "목록으로 돌아가기"
+            : "작업 창 열기";
 }
 
 function createInput(spec) {
@@ -2110,7 +2219,10 @@ function renderForm() {
 
     searchPanelOpen = false;
 
-    if (selectedMenuName !== "catalog") {
+    if (
+        !isMutationAction() &&
+        selectedMenuName !== "catalog"
+    ) {
         clearListResults();
     }
 
@@ -2161,8 +2273,9 @@ function renderForm() {
     }
 
     updateConditionalFields();
-    renderActionOverview();
     syncListSearchUi();
+    syncActionFormPlacement();
+    renderActionOverview();
     scheduleSelectedListLoad();
 }
 
@@ -5064,17 +5177,39 @@ buildListTools();
 backToListButton.addEventListener(
     "click",
     function () {
-        const listIndex =
-            selectedListActionIndex();
-
-        if (listIndex < 0) {
+        if (
+            selectedListActionIndex() < 0
+        ) {
+            openActionDialog();
+            renderActionOverview();
             return;
         }
 
-        actionSelect.value =
-            String(listIndex);
+        activateListAction();
+    }
+);
 
-        renderForm();
+dialogCloseButton.addEventListener(
+    "click",
+    dismissMutationAction
+);
+
+actionDialog.addEventListener(
+    "cancel",
+    function (event) {
+        event.preventDefault();
+        dismissMutationAction();
+    }
+);
+
+actionDialog.addEventListener(
+    "click",
+    function (event) {
+        if (
+            event.target === actionDialog
+        ) {
+            dismissMutationAction();
+        }
     }
 );
 
@@ -5223,7 +5358,11 @@ form.addEventListener(
         sendButton.disabled =
             true;
 
-        clearListResults();
+        if (
+            request.method === "GET"
+        ) {
+            clearListResults();
+        }
 
         setMessage(
             "처리 중..."
@@ -5394,13 +5533,27 @@ form.addEventListener(
                     "success"
                 );
             } else {
-                setMessage(
+                const completionMessage =
                     successMessage(
                         requestedAction,
                         request
-                    ),
+                    );
+
+                setMessage(
+                    completionMessage,
                     "success"
                 );
+
+                if (
+                    request.method !==
+                        "GET" &&
+                    selectedListActionIndex() >=
+                        0
+                ) {
+                    closeActionDialog();
+                    activateListAction();
+                    return;
+                }
 
                 if (
                     [

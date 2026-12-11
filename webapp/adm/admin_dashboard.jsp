@@ -59,12 +59,30 @@
                 <label for="action-select">작업</label>
                 <select id="action-select"></select>
 
-                <form id="admin-form" method="post">
-                    <div id="form-fields"></div>
-                    <button id="send-button" type="submit" disabled>조회하기</button>
-                </form>
+                <div id="inline-form-host">
+                    <div id="admin-form-panel">
+                        <form id="admin-form" method="post">
+                            <div id="form-fields"></div>
+                            <button id="send-button" type="submit" disabled>조회하기</button>
+                        </form>
 
-                <p id="admin-message" role="status" aria-live="polite"></p>
+                        <p id="admin-message" role="status" aria-live="polite"></p>
+                    </div>
+                </div>
+
+                <dialog id="admin-action-dialog" class="admin-action-dialog" aria-labelledby="dialog-action-title">
+                    <div class="admin-action-dialog__surface">
+                        <header class="admin-action-dialog__header">
+                            <div>
+                                <h3 id="dialog-action-title">관리 작업</h3>
+                                <p id="dialog-action-description"></p>
+                            </div>
+                            <button id="dialog-close-button" type="button" class="admin-dialog-close" aria-label="작업 창 닫기">×</button>
+                        </header>
+                        <div id="dialog-form-host"></div>
+                    </div>
+                </dialog>
+
                 <section id="admin-list-results" hidden></section>
             </main>
         </div>
