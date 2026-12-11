@@ -465,6 +465,36 @@
     cursor: not-allowed;
 }
 
+#admin-list-results .admin-inline-detail-row:hover {
+    background: transparent;
+}
+
+#admin-list-results .admin-inline-detail-row > td {
+    padding: 0;
+    white-space: normal;
+    background: #faf8fc;
+    border-bottom: 1px solid #d8d0e1;
+}
+
+.admin-inline-detail-row .admin-record-detail {
+    margin: 0;
+    padding: 18px 20px 20px;
+    border-top: 0;
+    animation: admin-accordion-open 0.18s ease-out;
+}
+
+@keyframes admin-accordion-open {
+    from {
+        opacity: 0;
+        transform: translateY(-4px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
 #admin-list-results .admin-product-action {
     min-height: 40px;
     padding: 8px 16px;

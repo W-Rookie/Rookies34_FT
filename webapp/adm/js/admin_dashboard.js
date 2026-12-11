@@ -422,12 +422,13 @@ const menus = {
                         maxLength: 20
                     }
                 ),
-                number(
+                field(
                     "parent_id",
-                    "상위 카테고리 ID",
+                    "상위 카테고리",
                     {
                         ...optional,
-                        min: 1
+                        type:
+                            "categorySelect"
                     }
                 )
             ],
@@ -449,12 +450,13 @@ const menus = {
                         maxLength: 20
                     }
                 ),
-                number(
+                field(
                     "parent_id",
-                    "상위 카테고리 ID",
+                    "상위 카테고리",
                     {
                         ...optional,
-                        min: 1
+                        type:
+                            "categorySelect"
                     }
                 )
             ],
@@ -1328,6 +1330,8 @@ let listToolsHint;
 let searchToggleButton;
 let searchResetButton;
 let scheduledListLoad = 0;
+let categoryItems = [];
+let categoryChoicesPromise;
 
 function installAdminUxStyles() {
     const style =
@@ -2087,7 +2091,13 @@ function createInput(spec) {
     const label =
         document.createElement("label");
 
-    const tag = spec.choices
+    const isCategorySelect =
+        spec.type ===
+        "categorySelect";
+
+    const tag =
+        spec.choices ||
+        isCategorySelect
         ? "select"
         : spec.type === "textarea"
             ? "textarea"
@@ -2108,7 +2118,22 @@ function createInput(spec) {
     label.textContent =
         spec.label;
 
-    if (spec.choices) {
+    if (isCategorySelect) {
+        control.dataset
+            .categorySelect =
+            "true";
+
+        populateCategorySelect(
+            control
+        );
+
+        if (
+            categoryItems.length ===
+            0
+        ) {
+            loadCategoryChoices();
+        }
+    } else if (spec.choices) {
         const emptyLabel =
             spec.required === false
                 ? "전체"
@@ -3380,6 +3405,121 @@ function orderCategories(items) {
     return ordered;
 }
 
+function populateCategorySelect(
+    control
+) {
+    const selectedValue =
+        control.value;
+
+    control.replaceChildren(
+        new Option(
+            "최상위 카테고리 (없음)",
+            ""
+        )
+    );
+
+    for (
+        const {
+            item,
+            depth
+        } of orderCategories(
+            categoryItems
+        )
+    ) {
+        const prefix =
+            depth > 0
+                ? `${"　".repeat(
+                    depth
+                )}↳ `
+                : "";
+
+        control.add(
+            new Option(
+                `${prefix}${item.name}`,
+                String(
+                    item.category_id
+                )
+            )
+        );
+    }
+
+    control.value =
+        selectedValue;
+}
+
+function refreshCategorySelects() {
+    for (
+        const control of
+        form.querySelectorAll(
+            "select[data-category-select='true']"
+        )
+    ) {
+        populateCategorySelect(
+            control
+        );
+    }
+}
+
+function loadCategoryChoices() {
+    if (categoryChoicesPromise) {
+        return categoryChoicesPromise;
+    }
+
+    const token =
+        sessionStorage.getItem(
+            "accessToken"
+        );
+
+    const headers = token
+        ? {
+            Authorization:
+                `Bearer ${token}`
+        }
+        : {};
+
+    categoryChoicesPromise =
+        fetch(
+            "/api/categories",
+            {
+                headers
+            }
+        )
+            .then(
+                response =>
+                    response.ok
+                        ? response.json()
+                        : null
+            )
+            .then(
+                result => {
+                    if (
+                        result?.code ===
+                            "ok" &&
+                        Array.isArray(
+                            result.categories
+                        )
+                    ) {
+                        categoryItems =
+                            result.categories
+                                .slice();
+
+                        refreshCategorySelects();
+                    }
+                }
+            )
+            .catch(
+                () => undefined
+            )
+            .finally(
+                () => {
+                    categoryChoicesPromise =
+                        undefined;
+                }
+            );
+
+    return categoryChoicesPromise;
+}
+
 function renderStoredXss(
     target,
     value
@@ -3423,13 +3563,49 @@ function renderStoredXss(
 
 function showRecordDetail(
     item,
-    path
+    path,
+    sourceRow,
+    triggerButton
 ) {
+    const isInquiry =
+        path === "/inquiries";
+
+    const openInlineRow =
+        listResults.querySelector(
+            ".admin-inline-detail-row"
+        );
+
+    const openTrigger =
+        listResults.querySelector(
+            ".admin-list-action[aria-expanded='true']"
+        );
+
+    const isSameInquiry =
+        isInquiry &&
+        openInlineRow?.dataset
+            .recordId ===
+            String(
+                item.inquiry_id
+            );
+
+    if (openTrigger) {
+        openTrigger.setAttribute(
+            "aria-expanded",
+            "false"
+        );
+    }
+
+    openInlineRow?.remove();
+
     listResults
         .querySelector(
-            ".admin-record-detail"
+            ":scope > .admin-record-detail"
         )
         ?.remove();
+
+    if (isSameInquiry) {
+        return;
+    }
 
     const detail =
         document.createElement(
@@ -3704,6 +3880,8 @@ function showRecordDetail(
             "button"
         );
 
+    let inlineRow;
+
     closeButton.type =
         "button";
 
@@ -3713,7 +3891,17 @@ function showRecordDetail(
     closeButton.addEventListener(
         "click",
         function () {
-            detail.remove();
+            if (inlineRow) {
+                inlineRow.remove();
+            } else {
+                detail.remove();
+            }
+
+            triggerButton
+                ?.setAttribute(
+                    "aria-expanded",
+                    "false"
+                );
         }
     );
 
@@ -3722,8 +3910,59 @@ function showRecordDetail(
     );
 
     detail.append(actions);
-    listResults.append(detail);
 
+    if (
+        isInquiry &&
+        sourceRow
+    ) {
+        inlineRow =
+            document.createElement(
+                "tr"
+            );
+
+        inlineRow.className =
+            "admin-inline-detail-row";
+
+        inlineRow.dataset.recordId =
+            String(
+                item.inquiry_id
+            );
+
+        inlineRow.id =
+            `inquiry-detail-${item.inquiry_id}`;
+
+        const detailCell =
+            document.createElement(
+                "td"
+            );
+
+        detailCell.colSpan =
+            sourceRow.cells.length;
+
+        detailCell.append(detail);
+        inlineRow.append(detailCell);
+
+        sourceRow.insertAdjacentElement(
+            "afterend",
+            inlineRow
+        );
+
+        triggerButton
+            ?.setAttribute(
+                "aria-expanded",
+                "true"
+            );
+
+        triggerButton
+            ?.setAttribute(
+                "aria-controls",
+                inlineRow.id
+            );
+
+        return;
+    }
+
+    listResults.append(detail);
     smoothScrollTo(detail);
 }
 
@@ -4202,6 +4441,16 @@ function renderListResults(
         return false;
     }
 
+    if (
+        requestedAction.path ===
+        "/api/categories"
+    ) {
+        categoryItems =
+            items.slice();
+
+        refreshCategorySelects();
+    }
+
     clearListResults();
 
     const heading =
@@ -4524,6 +4773,16 @@ function renderListResults(
                 button.className =
                     "admin-list-action";
 
+                if (
+                    requestedAction.path ===
+                    "/inquiries"
+                ) {
+                    button.setAttribute(
+                        "aria-expanded",
+                        "false"
+                    );
+                }
+
                 button.textContent =
                     requestedAction.path ===
                     "/api/categories"
@@ -4597,7 +4856,9 @@ function renderListResults(
                         ) {
                             showRecordDetail(
                                 item,
-                                requestedAction.path
+                                requestedAction.path,
+                                row,
+                                button
                             );
                         } else {
                             chooseAction(
@@ -4945,8 +5206,12 @@ function readValue(
     }
 
     if (
-        spec.type ===
-        "number"
+        [
+            "number",
+            "categorySelect"
+        ].includes(
+            spec.type
+        )
     ) {
         return Number(value);
     }
