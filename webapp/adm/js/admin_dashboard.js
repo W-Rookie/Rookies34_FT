@@ -1263,102 +1263,51 @@ function installAdminUxStyles() {
 }
 
 function buildSidebarActions() {
-    for (
-        const menuButton of
-        menuButtons
-    ) {
-        const menuName =
-            menuButton.dataset.menu;
+    for (const menuButton of menuButtons) {
+        const menuName = menuButton.dataset.menu;
+        const menuActions = menus[menuName];
 
-        const group =
-            document.createElement(
-                "div"
-            );
+        // 작업이 하나뿐이면 중복 하위 메뉴를 생성하지 않는다.
+        if (menuName === "posts") {
+            continue;
+        }
 
-        group.className =
-            "admin-sidebar-actions";
-
+        const group = document.createElement("div");
+        group.className = "admin-sidebar-actions";
         group.hidden = true;
+        group.id = `sidebar-actions-${menuName}`;
 
-        group.id =
-            `sidebar-actions-${menuName}`;
-
-        for (
-            const [index, item] of
-            menus[menuName].entries()
-        ) {
-            const button =
-                document.createElement(
-                    "button"
-                );
-
+        for (const [index, item] of menuActions.entries()) {
+            const button = document.createElement("button");
             button.type = "button";
+            button.className = "admin-sidebar-action";
+            button.textContent = item.label;
+            button.dataset.actionIndex = String(index);
+            button.setAttribute("aria-pressed", "false");
 
-            button.className =
-                "admin-sidebar-action";
-
-            button.textContent =
-                item.label;
-
-            button.dataset.actionIndex =
-                String(index);
-
-            button.setAttribute(
-                "aria-pressed",
-                "false"
-            );
-
-            button.addEventListener(
-                "click",
-                function () {
-                    if (
-                        selectedMenuName !==
-                        menuName
-                    ) {
-                        selectMenu(
-                            menuButton,
-                            index
-                        );
-                        return;
-                    }
-
-                    actionSelect.value =
-                        String(index);
-
-                    renderForm();
+            button.addEventListener("click", function () {
+                if (selectedMenuName !== menuName) {
+                    selectMenu(menuButton, index);
+                    return;
                 }
-            );
+
+                actionSelect.value = String(index);
+                renderForm();
+            });
 
             group.append(button);
         }
 
-        menuButton.setAttribute(
-            "aria-controls",
-            group.id
-        );
-
-        menuButton.setAttribute(
-            "aria-expanded",
-            "false"
-        );
-
-        menuButton.insertAdjacentElement(
-            "afterend",
-            group
-        );
-
-        sidebarActionGroups.set(
-            menuName,
-            group
-        );
+        menuButton.setAttribute("aria-controls", group.id);
+        menuButton.setAttribute("aria-expanded", "false");
+        menuButton.insertAdjacentElement("afterend", group);
+        sidebarActionGroups.set(menuName, group);
     }
 
     actionSelect.hidden = true;
 
     const actionSelectLabel =
-        document.querySelector(
-            'label[for="action-select"]'
-        );
+        document.querySelector('label[for="action-select"]');
 
     if (actionSelectLabel) {
         actionSelectLabel.hidden = true;
