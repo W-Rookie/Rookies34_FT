@@ -90,8 +90,8 @@ const decision = () =>
     );
 
 const MENU_PRESENTATION = {
-    users: { label: "구매자 관리", section: "회원 관리" },
-    sellers: { label: "판매자 관리", section: "회원 관리" },
+    users: { label: "회원 정보관리", section: "회원 관리" },
+    sellers: { label: "판매자 정보관리", section: "회원 관리" },
     products: { label: "상품 검증·승인", section: "상품·주문" },
     catalog: { label: "카테고리·기획전", section: "상품·주문" },
     orders: { label: "주문·배송 현황", section: "상품·주문" },
@@ -1658,12 +1658,12 @@ function syncListSearchUi() {
 
     if (!hasFilters) return;
 
-    listToolsHint.textContent = searchPanelOpen
-        ? "필요한 조건만 입력한 뒤 검색해 주세요."
-        : "전체 목록을 표시하고 있습니다. 필요한 경우에만 검색 조건을 여세요.";
+    listToolsHint.textContent =
+        "기본검색";
+
     searchToggleButton.textContent = searchPanelOpen
-        ? "검색 조건 닫기"
-        : "검색 조건";
+        ? "검색 닫기"
+        : "검색 열기";
     searchToggleButton.setAttribute(
         "aria-expanded",
         String(searchPanelOpen)
@@ -2009,6 +2009,9 @@ function renderActionOverview() {
             selectedAction
         );
 
+    actionOverview.hidden =
+        isListAction();
+
     sectionPath.textContent =
         `${presentation?.section ?? "관리"} › ${presentation?.label ?? "관리 메뉴"} › ${crud.label}`;
 
@@ -2242,7 +2245,8 @@ function renderForm() {
             )
         ];
 
-    searchPanelOpen = false;
+    searchPanelOpen =
+        isListAction();
 
     if (
         !isMutationAction() &&
@@ -4422,6 +4426,42 @@ function renderPagination(
     );
 }
 
+function listTotalCount(
+    result,
+    items
+) {
+    const candidates = [
+        result?.pagination
+            ?.total_count,
+        result?.pagination
+            ?.totalCount,
+        result?.pagination
+            ?.total_elements,
+        result?.pagination
+            ?.totalElements,
+        result?.pagination?.total,
+        result?.total_count,
+        result?.totalCount,
+        result?.total_elements,
+        result?.totalElements,
+        result?.total,
+        result?.count
+    ];
+
+    for (const value of candidates) {
+        const count = Number(value);
+
+        if (
+            Number.isInteger(count) &&
+            count >= 0
+        ) {
+            return count;
+        }
+    }
+
+    return items.length;
+}
+
 function renderListResults(
     result,
     requestedAction
@@ -4453,24 +4493,66 @@ function renderListResults(
 
     clearListResults();
 
-    const heading =
-        document.createElement(
-            "h3"
-        );
-
     const pageInfo =
         paginationInfo(
             result,
             requestedAction
         );
 
+    const resultHeader =
+        document.createElement(
+            "div"
+        );
+
+    resultHeader.className =
+        "admin-result-header";
+
+    const resultSummary =
+        document.createElement(
+            "div"
+        );
+
+    resultSummary.className =
+        "admin-result-summary";
+
+    const heading =
+        document.createElement(
+            "h3"
+        );
+
+    const totalCount =
+        listTotalCount(
+            result,
+            items
+        );
+
     heading.textContent =
+        `총 ${totalCount.toLocaleString("ko-KR")}건`;
+
+    const resultMeta =
+        document.createElement(
+            "span"
+        );
+
+    resultMeta.className =
+        "admin-result-meta";
+
+    resultMeta.textContent =
         pageInfo
-            ? `${requestedAction.label} · ${pageInfo.currentPage}페이지 · ${items.length}건`
-            : `${requestedAction.label} · ${items.length}건`;
+            ? `${pageInfo.currentPage}페이지 · ${items.length}건 표시`
+            : `${items.length}건 표시`;
+
+    resultSummary.append(
+        heading,
+        resultMeta
+    );
+
+    resultHeader.append(
+        resultSummary
+    );
 
     listResults.append(
-        heading
+        resultHeader
     );
 
     const createShortcut = ({
@@ -4508,7 +4590,7 @@ function renderListResults(
             }
         );
 
-        listResults.append(
+        resultHeader.append(
             addButton
         );
     }
