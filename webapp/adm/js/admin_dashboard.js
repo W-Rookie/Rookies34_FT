@@ -101,6 +101,39 @@ const MENU_PRESENTATION = {
     posts: { label: "공지사항·FAQ", section: "고객 지원" }
 };
 
+const CRUD_PRESENTATION = {
+    read: {
+        label: "조회",
+        description: "목록이나 상세 정보를 확인하고 필요한 후속 작업으로 이동합니다."
+    },
+    create: {
+        label: "등록",
+        description: "새로운 정보를 입력해 등록합니다."
+    },
+    update: {
+        label: "수정·처리",
+        description: "기존 정보나 업무 상태를 변경합니다."
+    },
+    delete: {
+        label: "삭제·철회",
+        description: "사용 중인 항목을 철회하거나 비활성 상태로 변경합니다."
+    }
+};
+
+const ACTION_DESCRIPTIONS = {
+    "구매자 목록 조회": "구매자를 검색하고 상세 정보 확인 또는 상태 변경으로 이동합니다.",
+    "판매자 목록 조회": "판매자를 검색하고 상세 정보, 입점 처리 또는 상태 변경으로 이동합니다.",
+    "입점 신청 목록 조회": "승인 대기 중인 판매자를 확인하고 입점 승인·반려를 처리합니다.",
+    "상품 목록 조회": "상품 상태를 기준으로 조회하고 상세 검토와 승인·반려·철회를 진행합니다.",
+    "카테고리 목록 조회": "카테고리 구조를 확인하고 새 카테고리 등록 또는 기존 카테고리 수정으로 이동합니다.",
+    "전체 주문 조회": "기간, 주문 상태, 판매자 기준으로 주문·배송 현황을 확인합니다.",
+    "정산 내역 조회": "정산 내역을 조회하고 선택한 정산 건을 확정하거나 반려합니다.",
+    "출금 신청 내역 조회": "출금 신청을 조회하고 선택한 신청 건을 승인하거나 반려합니다.",
+    "쿠폰 목록 조회": "쿠폰을 조회하고 상세 확인, 신규 생성 또는 대상 회원 발급으로 이동합니다.",
+    "1:1 문의 목록 조회": "문의 내용을 확인하고 답변이 필요한 문의의 답변 등록으로 이동합니다.",
+    "공지사항·FAQ 작성": "게시판 유형을 선택한 뒤 새 공지사항 또는 FAQ를 작성합니다."
+};
+
 const menus = {
     users: [
         action(
@@ -877,6 +910,44 @@ const menus = {
     ]
 };
 
+function crudKeyForAction(item) {
+    if (
+        item?.label === "상품 철회"
+    ) {
+        return "delete";
+    }
+
+    if (item?.method === "GET") {
+        return "read";
+    }
+
+    if (item?.method === "POST") {
+        return "create";
+    }
+
+    if (item?.method === "DELETE") {
+        return "delete";
+    }
+
+    return "update";
+}
+
+function crudPresentation(item) {
+    const key = crudKeyForAction(item);
+
+    return {
+        key,
+        ...CRUD_PRESENTATION[key]
+    };
+}
+
+function actionDescription(item) {
+    return ACTION_DESCRIPTIONS[item?.label] ??
+        CRUD_PRESENTATION[
+            crudKeyForAction(item)
+        ].description;
+}
+
 const LIST_VIEWS = {
     "/api/categories": {
         key: "categories",
@@ -1138,6 +1209,41 @@ const menuButtons =
 const title =
     document.querySelector(
         "#section-title"
+    );
+
+const sectionPath =
+    document.querySelector(
+        "#section-path"
+    );
+
+const actionOverview =
+    document.querySelector(
+        "#admin-action-overview"
+    );
+
+const activeActionBadge =
+    document.querySelector(
+        "#active-action-badge"
+    );
+
+const activeActionTitle =
+    document.querySelector(
+        "#active-action-title"
+    );
+
+const activeActionDescription =
+    document.querySelector(
+        "#active-action-description"
+    );
+
+const componentCapabilities =
+    document.querySelector(
+        "#component-capabilities"
+    );
+
+const backToListButton =
+    document.querySelector(
+        "#back-to-list-button"
     );
 
 const actionSelect =
@@ -1540,6 +1646,21 @@ function buildSidebarActions() {
         const menuName =
             menuButton.dataset.menu;
 
+        const menuActions =
+            menus[menuName];
+
+        if (
+            !menuActions ||
+            menuActions.length <= 1
+        ) {
+            menuButton.setAttribute(
+                "aria-expanded",
+                "false"
+            );
+
+            continue;
+        }
+
         const group =
             document.createElement(
                 "div"
@@ -1553,10 +1674,34 @@ function buildSidebarActions() {
         group.id =
             `sidebar-actions-${menuName}`;
 
+        let previousCrudKey = "";
+
         for (
             const [index, item] of
-            menus[menuName].entries()
+            menuActions.entries()
         ) {
+            const crud =
+                crudPresentation(item);
+
+            if (
+                crud.key !==
+                previousCrudKey
+            ) {
+                const crudLabel =
+                    document.createElement(
+                        "span"
+                    );
+
+                crudLabel.className =
+                    "admin-sidebar-crud-label";
+
+                crudLabel.textContent =
+                    `${crud.label} 작업`;
+
+                group.append(crudLabel);
+                previousCrudKey = crud.key;
+            }
+
             const button =
                 document.createElement(
                     "button"
@@ -1567,8 +1712,43 @@ function buildSidebarActions() {
             button.className =
                 "admin-sidebar-action";
 
-            button.textContent =
+            button.dataset.crud =
+                crud.key;
+
+            const badge =
+                document.createElement(
+                    "span"
+                );
+
+            badge.className =
+                "admin-sidebar-action__badge";
+
+            badge.dataset.crud =
+                crud.key;
+
+            badge.textContent =
+                crud.label;
+
+            const actionLabel =
+                document.createElement(
+                    "span"
+                );
+
+            actionLabel.className =
+                "admin-sidebar-action__label";
+
+            actionLabel.textContent =
                 item.label;
+
+            button.append(
+                badge,
+                actionLabel
+            );
+
+            button.setAttribute(
+                "aria-label",
+                `${crud.label}: ${item.label}`
+            );
 
             button.dataset.actionIndex =
                 String(index);
@@ -1656,7 +1836,12 @@ function selectMenu(
 
             menuButton.setAttribute(
                 "aria-expanded",
-                String(active)
+                String(
+                    active &&
+                    sidebarActionGroups.has(
+                        menuButton.dataset.menu
+                    )
+                )
             );
 
             const group =
@@ -1699,6 +1884,91 @@ function selectMenu(
         );
 
     renderForm();
+}
+
+function selectedListActionIndex() {
+    return selectedActions.findIndex(
+        item => isListAction(item)
+    );
+}
+
+function renderActionOverview() {
+    const presentation =
+        MENU_PRESENTATION[
+            selectedMenuName
+        ];
+
+    const crud =
+        crudPresentation(
+            selectedAction
+        );
+
+    sectionPath.textContent =
+        `${presentation?.section ?? "관리"} › ${presentation?.label ?? "관리 메뉴"} › ${crud.label}`;
+
+    actionOverview.dataset.crud =
+        crud.key;
+
+    activeActionBadge.dataset.crud =
+        crud.key;
+
+    activeActionBadge.textContent =
+        crud.label;
+
+    activeActionTitle.textContent =
+        selectedAction.label;
+
+    activeActionDescription.textContent =
+        actionDescription(
+            selectedAction
+        );
+
+    componentCapabilities.replaceChildren();
+
+    for (
+        const key of [
+            "read",
+            "create",
+            "update",
+            "delete"
+        ]
+    ) {
+        const count =
+            selectedActions.filter(
+                item =>
+                    crudKeyForAction(item) ===
+                    key
+            ).length;
+
+        if (count === 0) {
+            continue;
+        }
+
+        const capability =
+            document.createElement(
+                "span"
+            );
+
+        capability.className =
+            "admin-capability";
+
+        capability.dataset.crud = key;
+
+        capability.textContent =
+            `${CRUD_PRESENTATION[key].label} ${count}`;
+
+        componentCapabilities.append(
+            capability
+        );
+    }
+
+    const listIndex =
+        selectedListActionIndex();
+
+    backToListButton.hidden =
+        listIndex < 0 ||
+        Number(actionSelect.value) ===
+            listIndex;
 }
 
 function createInput(spec) {
@@ -1851,6 +2121,11 @@ function renderForm() {
             createInput
         );
 
+    form.dataset.crud =
+        crudKeyForAction(
+            selectedAction
+        );
+
     sendButton.disabled =
         !selectedAction.implemented;
 
@@ -1886,6 +2161,7 @@ function renderForm() {
     }
 
     updateConditionalFields();
+    renderActionOverview();
     syncListSearchUi();
     scheduleSelectedListLoad();
 }
@@ -2881,6 +3157,8 @@ function chooseAction(
                     : String(value);
         }
     }
+
+    updateConditionalFields();
 }
 
 function orderCategories(items) {
@@ -3240,6 +3518,37 @@ function showRecordDetail(
 
     actions.className =
         "admin-detail-actions";
+
+    if (
+        path === "/coupons" &&
+        item.coupon_id != null
+    ) {
+        const issueButton =
+            document.createElement(
+                "button"
+            );
+
+        issueButton.type = "button";
+        issueButton.textContent =
+            "이 쿠폰 발급하기";
+
+        issueButton.addEventListener(
+            "click",
+            function () {
+                chooseAction(
+                    "쿠폰 발급",
+                    {
+                        coupon_id:
+                            item.coupon_id
+                    }
+                );
+
+                smoothScrollTo(form);
+            }
+        );
+
+        actions.append(issueButton);
+    }
 
     if (
         path ===
@@ -3802,10 +4111,18 @@ function renderListResults(
         heading
     );
 
-    if (
-        requestedAction.path ===
-        "/api/categories"
-    ) {
+    const createShortcut = ({
+        "/api/categories": {
+            buttonLabel: "새 카테고리 등록",
+            actionLabel: "카테고리 등록"
+        },
+        "/coupons": {
+            buttonLabel: "새 쿠폰 생성",
+            actionLabel: "쿠폰 생성"
+        }
+    })[requestedAction.path];
+
+    if (createShortcut) {
         const addButton =
             document.createElement(
                 "button"
@@ -3818,13 +4135,13 @@ function renderListResults(
             "admin-list-action";
 
         addButton.textContent =
-            "새 카테고리 등록";
+            createShortcut.buttonLabel;
 
         addButton.addEventListener(
             "click",
             function () {
                 chooseAction(
-                    "카테고리 등록"
+                    createShortcut.actionLabel
                 );
             }
         );
@@ -4743,6 +5060,23 @@ installAdminUxStyles();
 decorateSidebarMenus();
 buildSidebarActions();
 buildListTools();
+
+backToListButton.addEventListener(
+    "click",
+    function () {
+        const listIndex =
+            selectedListActionIndex();
+
+        if (listIndex < 0) {
+            return;
+        }
+
+        actionSelect.value =
+            String(listIndex);
+
+        renderForm();
+    }
+);
 
 menuButtons.forEach(
     function (button) {

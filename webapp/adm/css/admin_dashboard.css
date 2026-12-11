@@ -59,7 +59,146 @@
 #admin-menu .admin-logout:hover { background: #372529; }
 
 .admin-main { min-width: 0; padding: 24px; }
-.admin-main h2 { margin: 0 0 20px; }
+.admin-main h2 { margin: 0; }
+
+.admin-section-path {
+    margin: 6px 0 18px;
+    color: #697180;
+    font-size: 13px;
+}
+
+.admin-action-overview {
+    display: flex;
+    gap: 14px;
+    align-items: flex-start;
+    margin-bottom: 18px;
+    padding: 18px 20px;
+    border: 1px solid #dfe2e7;
+    border-left: 4px solid #6b7280;
+    border-radius: 10px;
+    background: #fff;
+}
+
+.admin-action-overview[data-crud="read"] { border-left-color: #356a9a; }
+.admin-action-overview[data-crud="create"] { border-left-color: #2f7d4a; }
+.admin-action-overview[data-crud="update"] { border-left-color: #70469a; }
+.admin-action-overview[data-crud="delete"] { border-left-color: #b42318; }
+
+.admin-action-overview__body {
+    min-width: 0;
+    flex: 1;
+}
+
+.admin-action-overview h3 {
+    margin: 0;
+    font-size: 18px;
+}
+
+.admin-action-overview p {
+    margin: 5px 0 0;
+    color: #596170;
+}
+
+.admin-crud-badge,
+.admin-sidebar-action__badge,
+.admin-capability {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 44px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 750;
+    white-space: nowrap;
+}
+
+.admin-crud-badge {
+    min-height: 28px;
+    padding: 4px 9px;
+    background: #eef0f3;
+    color: #4b5563;
+}
+
+.admin-crud-badge[data-crud="read"],
+.admin-sidebar-action__badge[data-crud="read"],
+.admin-capability[data-crud="read"] {
+    background: #eaf2fa;
+    color: #285a86;
+}
+
+.admin-crud-badge[data-crud="create"],
+.admin-sidebar-action__badge[data-crud="create"],
+.admin-capability[data-crud="create"] {
+    background: #e9f6ee;
+    color: #25663c;
+}
+
+.admin-crud-badge[data-crud="update"],
+.admin-sidebar-action__badge[data-crud="update"],
+.admin-capability[data-crud="update"] {
+    background: #f1eafa;
+    color: #603287;
+}
+
+.admin-crud-badge[data-crud="delete"],
+.admin-sidebar-action__badge[data-crud="delete"],
+.admin-capability[data-crud="delete"] {
+    background: #feeceb;
+    color: #a51d14;
+}
+
+.admin-component-capabilities {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 12px;
+}
+
+.admin-capability {
+    min-height: 24px;
+    padding: 3px 8px;
+    border: 1px solid transparent;
+}
+
+.admin-back-to-list {
+    flex: 0 0 auto;
+    min-height: 38px;
+    padding: 8px 12px;
+    border: 1px solid #cbd0d8;
+    border-radius: 7px;
+    background: #fff;
+    color: #303640;
+    font: inherit;
+    cursor: pointer;
+}
+
+.admin-back-to-list:hover { background: #f4f5f7; }
+
+.admin-sidebar-crud-label {
+    margin: 8px 4px 3px;
+    color: #9ba6b5;
+    font-size: 11px;
+    font-weight: 750;
+    letter-spacing: 0.04em;
+}
+
+.admin-sidebar-action {
+    display: grid;
+    grid-template-columns: 62px minmax(0, 1fr);
+    gap: 7px;
+    align-items: center;
+}
+
+.admin-sidebar-action__badge {
+    min-height: 22px;
+    padding: 2px 7px;
+    font-size: 11px;
+}
+
+.admin-sidebar-action__label {
+    min-width: 0;
+    line-height: 1.35;
+}
 
 .admin-main form {
     margin-top: 16px;
@@ -101,6 +240,13 @@
 #send-button:hover:not(:disabled) { background: #53287f; }
 #send-button:disabled { opacity: 0.5; cursor: not-allowed; }
 #send-button:focus-visible { outline: 3px solid #c9a8e5; outline-offset: 2px; }
+
+#admin-form[data-crud="read"] #send-button { background: #356a9a; }
+#admin-form[data-crud="read"] #send-button:hover:not(:disabled) { background: #285a86; }
+#admin-form[data-crud="create"] #send-button { background: #2f7d4a; }
+#admin-form[data-crud="create"] #send-button:hover:not(:disabled) { background: #25663c; }
+#admin-form[data-crud="delete"] #send-button { background: #b42318; }
+#admin-form[data-crud="delete"] #send-button:hover:not(:disabled) { background: #8f1c14; }
 
 #admin-message:empty { display: none; }
 #admin-message[data-state="error"] { color: #b42318; }
@@ -326,4 +472,8 @@
 
 @media (max-width: 700px) {
     .admin-layout, #form-fields { grid-template-columns: minmax(0, 1fr); }
+
+    .admin-action-overview { flex-wrap: wrap; }
+    .admin-action-overview__body { width: calc(100% - 62px); }
+    .admin-back-to-list { width: 100%; }
 }

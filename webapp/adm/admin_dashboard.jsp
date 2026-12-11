@@ -42,6 +42,20 @@
             <main class="admin-main">
                 <h2 id="section-title">관리 메뉴</h2>
 
+                <p id="section-path" class="admin-section-path" aria-live="polite"></p>
+
+                <section id="admin-action-overview" class="admin-action-overview" aria-labelledby="active-action-title">
+                    <span id="active-action-badge" class="admin-crud-badge"></span>
+                    <div class="admin-action-overview__body">
+                        <h3 id="active-action-title">작업을 선택해 주세요</h3>
+                        <p id="active-action-description"></p>
+                        <div id="component-capabilities" class="admin-component-capabilities" aria-label="사용 가능한 작업"></div>
+                    </div>
+                    <button id="back-to-list-button" type="button" class="admin-back-to-list" hidden>
+                        목록으로 돌아가기
+                    </button>
+                </section>
+
                 <label for="action-select">작업</label>
                 <select id="action-select"></select>
 
