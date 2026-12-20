@@ -1,44 +1,29 @@
 <%@ page contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" %>
 <%@ include file="include/header.jsp" %>
 
-<h2>출금</h2>
+<h2>정산 관리</h2>
 
-<!-- seller-ui-build: SELLER-CLEAN-20261210-R6 -->
+<!-- seller-ui-build: SELLER-CLEAN-20261220-R7 -->
 
 <%-- =====================================
-     1. S-08 출금 신청
-     POST /api/seller/withdrawals
+     1. 정산 예정액 조회
+     GET /api/seller/revenues (S-07)
 ===================================== --%>
 
 <section class="panel">
 
-  <h3>출금 신청</h3>
+  <h3>정산 예정액</h3>
 
-  <!-- 출금 가능액 조회 결과 -->
+  <!-- 정산 예정액 조회 결과 -->
   <p>
-    출금 가능액:
+    정산 예정액:
     <strong id="availableAmount">-</strong>
   </p>
 
-  <!-- 출금 금액 입력 폼 -->
-  <form id="withdrawForm" novalidate>
-
-    <label for="amount">출금 금액(원)</label>
-
-    <input
-      type="text"
-      id="amount"
-      name="amount"
-      placeholder="출금 금액 입력"
-      required>
-
-    <button
-      type="submit"
-      id="withdrawBtn">
-      출금 신청
-    </button>
-
-  </form>
+  <!-- 정산 처리 안내 -->
+  <p>
+    정산은 관리자가 정산 예정액을 확인한 후 확정합니다.
+  </p>
 
   <!-- 정산 계좌 수정 이동 -->
   <p>
@@ -50,21 +35,21 @@
 
 
 <%-- =====================================
-     2. S-09 출금 내역
-     GET /api/seller/withdrawals?page=N
+     2. S-07 정산 내역 조회
+     GET /api/seller/revenues?page=N
 
-     - 전체 출금 내역 조회
-     - 신청일 최신순 정렬
+     - 전체 정산 내역 조회
+     - 주문일 최신순 정렬
      - 페이지당 10건 출력
 ===================================== --%>
 
-<h3>출금 내역</h3>
+<h3>정산 내역</h3>
 
 <div class="list-meta">
 
   <p>
     총 <strong id="totalCount">0</strong>건
-    <small>신청일 최신순 · 페이지당 10건</small>
+    <small>주문일 최신순 · 페이지당 10건</small>
   </p>
 
 </div>
@@ -75,10 +60,10 @@
 
     <thead>
       <tr>
-        <th>신청 ID</th>
-        <th>신청일</th>
-        <th>금액</th>
-        <th>처리 상태</th>
+        <th>정산 ID</th>
+        <th>주문일</th>
+        <th>정산 금액</th>
+        <th>정산 상태</th>
       </tr>
     </thead>
 
@@ -105,17 +90,16 @@
 <div
   id="pager"
   class="pager"
-  aria-label="출금 내역 페이지">
+  aria-label="정산 내역 페이지">
 </div>
 
 
 <%-- =====================================
-     4. 실제 출금 관리 API 연동
+     4. 실제 정산 관리 API 연동
 
-     S-08 출금 신청
-     S-09 출금 내역 조회
+     S-07 정산 예정액 및 정산 내역 조회
 ===================================== --%>
 
-<script src="resources/js/seller/withdraw.js?v=lab-withdraw-minimal-3"></script>
+<script src="resources/js/seller/withdraw.js?v=20261220-R7"></script>
 
 <%@ include file="include/footer.jsp" %>

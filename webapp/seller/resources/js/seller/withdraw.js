@@ -1,15 +1,15 @@
 /**
- * withdraw.js - 판매자 출금 신청 및 내역 (S-08, S-09)
+ * withdraw.js - 판매자 정산 예정액 및 정산 내역 조회
  *
- * POST /api/seller/withdrawals { amount }
- * GET  /api/seller/withdrawals?page=N
+ * S-07 GET /api/seller/revenues?page=N
  *
  * 실제 API 연동 / 더미데이터 미사용
  *
- * - 전체 출금 내역 조회
+ * - 판매자 직접 출금 신청 기능 제거
+ * - 정산 예정액 조회
+ * - 관리자 정산 처리 상태 조회
+ * - 전체 정산 내역 최신순 정렬
  * - 페이지당 10건 출력
- * - 신청일 최신순 정렬
- * - requested_at / created_at 지원
  * - 페이지 버튼: « ‹ 1 2 3 4 5 › »
  */
 
@@ -21,18 +21,18 @@
   const PAGE_SIZE = 10;
   const MAX_FETCH_PAGES = 100;
 
+  // 백엔드 API 연동 경로
+  const API_PATH = "/seller/revenues";
+
   const STATUS_LABEL = {
-    REQUESTED: "신청",
-    APPROVED: "승인",
-    REJECTED: "반려"
+    PENDING: "정산 대기",
+    COMPLETED: "정산 완료",
+    CANCELED: "정산 취소"
   };
 
   let currentPage = 1;
-  let allWithdrawals = [];
+  let allSettlements = [];
   let loadSequence = 0;
-  let submitting = false;
-
-  $("withdrawForm").noValidate = true;
 
   // =====================================
   // 1. 공통 출력 함수
@@ -68,18 +68,16 @@
       : "-";
   }
 
-  // 신청일 필드 확인
-  function getRequestedAt(w) {
+  // 주문일 확인
+  function getCreatedAt(s) {
     return (
-      w.requested_at ||
-      w.created_at ||
-      w.requestedAt ||
-      w.createdAt ||
+      s.created_at ||
+      s.createdAt ||
       ""
     );
   }
 
-  // 신청일 출력 형식
+  // 날짜 출력 형식
   function formatDate(value) {
     if (!value) {
       return "-";
@@ -120,12 +118,12 @@
   }
 
   // =====================================
-  // 2. 실제 출금 내역 API 조회
+  // 2. 실제 정산 내역 API 조회 (S-07)
   // =====================================
 
-  async function fetchWithdrawals(page) {
+  async function fetchSettlements(page) {
     const data = await api.get(
-      "/seller/withdrawals",
+      API_PATH,
       {
         page: page
       }
@@ -134,10 +132,10 @@
     if (
       !data ||
       data.code !== "ok" ||
-      !Array.isArray(data.withdrawals)
+      !Array.isArray(data.revenues)
     ) {
       throw new Error(
-        "출금 내역 API 응답 형식 오류"
+        "정산 내역 API 응답 형식 오류"
       );
     }
 
@@ -145,16 +143,16 @@
   }
 
   // =====================================
-  // 3. 전체 출금 내역 조회
+  // 3. 전체 정산 내역 조회
   // =====================================
 
-  async function fetchAllWithdrawals(sequence) {
+  async function fetchAllSettlements(sequence) {
     const all = [];
 
     // 중복 데이터 방지
     const seenIds = new Set();
 
-    let availableAmount = null;
+    let expectedSettlement = null;
 
     for (
       let page = 1;
@@ -162,48 +160,58 @@
       page++
     ) {
       const data =
-        await fetchWithdrawals(page);
+        await fetchSettlements(page);
 
       // 이전 조회 요청 무시
       if (sequence !== loadSequence) {
         return null;
       }
 
-      // 출금 가능액 저장
+      // 서버에서 산정한 정산 예정액 저장
       if (
-        availableAmount === null &&
-        data.available_amount !== undefined &&
-        data.available_amount !== null
+        page === 1 &&
+        data.expected_settlement !== undefined &&
+        data.expected_settlement !== null
       ) {
-        availableAmount =
-          data.available_amount;
+        expectedSettlement =
+          data.expected_settlement;
       }
 
-      const list = data.withdrawals;
+      const list = data.revenues;
 
       // 더 이상 조회할 데이터가 없는 경우
       if (list.length === 0) {
         return {
-          withdrawals: all,
-          available_amount: availableAmount
+          revenues: all,
+          expected_settlement: expectedSettlement
         };
       }
 
       if (page > MAX_FETCH_PAGES) {
         throw new Error(
-          "출금 내역 조회 한도 초과"
+          "정산 내역 조회 한도 초과"
         );
       }
 
       let addedCount = 0;
 
-      // 출금 내역 추가
-      list.forEach(function (w) {
-        const id = String(w.withdrawal_id);
+      // 정산 내역 추가
+      list.forEach(function (s) {
+
+        if (
+          s.settlement_id === null ||
+          s.settlement_id === undefined
+        ) {
+          throw new Error(
+            "정산 ID가 누락되었습니다."
+          );
+        }
+
+        const id = String(s.settlement_id);
 
         if (!seenIds.has(id)) {
           seenIds.add(id);
-          all.push(w);
+          all.push(s);
           addedCount++;
         }
       });
@@ -211,43 +219,42 @@
       // 서버가 동일한 페이지를 반복 반환하는 경우
       if (addedCount === 0) {
         throw new Error(
-          "출금 API가 동일한 페이지를 반복 반환합니다."
+          "정산 API가 동일한 페이지를 반복 반환합니다."
         );
       }
     }
 
     throw new Error(
-      "전체 출금 내역을 불러오지 못했습니다."
+      "전체 정산 내역을 불러오지 못했습니다."
     );
   }
 
   // =====================================
-  // 4. 출금 내역 최신순 정렬
+  // 4. 정산 내역 최신순 정렬
   // =====================================
 
-  function sortWithdrawals(list) {
+  function sortSettlements(list) {
     return list.slice().sort(
       function (a, b) {
 
         const dateA = getDateTime(
-          getRequestedAt(a)
+          getCreatedAt(a)
         );
 
         const dateB = getDateTime(
-          getRequestedAt(b)
+          getCreatedAt(b)
         );
 
-        // 신청일 최신순
+        // 주문일 최신순
         if (dateA !== dateB) {
           return dateB > dateA ? 1 : -1;
         }
 
-        // 신청일이 동일하거나
-        // 두 데이터 모두 신청일이 없는 경우
-        // 출금 신청 ID 내림차순
+        // 주문일이 동일한 경우
+        // 정산 ID 내림차순
         return (
-          Number(b.withdrawal_id) -
-          Number(a.withdrawal_id)
+          Number(b.settlement_id) -
+          Number(a.settlement_id)
         );
       }
     );
@@ -266,12 +273,12 @@
     const totalPages = Math.max(
       1,
       Math.ceil(
-        allWithdrawals.length / PAGE_SIZE
+        allSettlements.length / PAGE_SIZE
       )
     );
 
     // 데이터가 없는 경우 페이지 버튼 생략
-    if (allWithdrawals.length === 0) {
+    if (allSettlements.length === 0) {
       return;
     }
 
@@ -395,14 +402,14 @@
   }
 
   // =====================================
-  // 6. 출금 내역 화면 출력
+  // 6. 정산 내역 화면 출력
   // =====================================
 
   function renderPage(page) {
     const totalPages = Math.max(
       1,
       Math.ceil(
-        allWithdrawals.length / PAGE_SIZE
+        allSettlements.length / PAGE_SIZE
       )
     );
 
@@ -418,61 +425,65 @@
 
     tbody.replaceChildren();
 
-    // 전체 출금 내역 건수
+    // 전체 정산 내역 건수
     $("totalCount").textContent =
-      String(allWithdrawals.length);
+      String(allSettlements.length);
 
     // 페이지별 시작 위치
     const start =
       (currentPage - 1) * PAGE_SIZE;
 
     // 페이지당 10건 출력
-    const list = allWithdrawals.slice(
+    const list = allSettlements.slice(
       start,
       start + PAGE_SIZE
     );
 
-    // 출금 내역이 없는 경우
+    // 정산 내역이 없는 경우
     if (list.length === 0) {
       showMessage(
-        "출금 내역이 없습니다."
+        "정산 내역이 없습니다."
       );
 
       renderPager();
       return;
     }
 
-    list.forEach(function (w) {
+    list.forEach(function (s) {
       const tr = document.createElement(
         "tr"
       );
 
-      // 출금 신청 ID
+      // 정산 ID
       tr.appendChild(
-        td(w.withdrawal_id)
+        td(s.settlement_id)
       );
 
-      // 출금 신청일
+      // 주문일
       tr.appendChild(
         td(
           formatDate(
-            getRequestedAt(w)
+            getCreatedAt(s)
           )
         )
       );
 
-      // 출금 신청 금액
+      // 정산 금액
       tr.appendChild(
         td(
-          won(w.amount)
+          won(s.settlement_amount)
         )
       );
 
-      // 출금 처리 상태
+      // 정산 처리 상태
       tr.appendChild(
         td(
-          STATUS_LABEL[w.status] ||
-          w.status
+          Object.prototype.hasOwnProperty.call(
+            STATUS_LABEL,
+            s.status
+          )
+            ? STATUS_LABEL[s.status]
+            : s.status
         )
       );
 
@@ -483,21 +494,21 @@
   }
 
   // =====================================
-  // 7. 출금 내역 조회 (S-09)
+  // 7. 정산 내역 및 예정액 조회
   // =====================================
 
-  async function loadWithdrawals(page) {
+  async function loadSettlements(page) {
     const sequence = ++loadSequence;
 
     showMessage(
-      "출금 내역을 불러오는 중..."
+      "정산 내역을 불러오는 중..."
     );
 
     $("pager").replaceChildren();
 
     try {
       const data =
-        await fetchAllWithdrawals(sequence);
+        await fetchAllSettlements(sequence);
 
       if (
         sequence !== loadSequence ||
@@ -506,20 +517,20 @@
         return;
       }
 
-      // 전체 내역 신청일 최신순 정렬
-      allWithdrawals = sortWithdrawals(
-        data.withdrawals
+      // 전체 정산 내역 최신순 정렬
+      allSettlements = sortSettlements(
+        data.revenues
       );
 
-      // 전체 출금 내역 건수 표시
+      // 전체 정산 내역 건수 표시
       $("totalCount").textContent =
-        String(allWithdrawals.length);
+        String(allSettlements.length);
 
-      // 출금 가능액 표시
+      // 정산 예정액 표시
       $("availableAmount").textContent =
-        won(data.available_amount);
+        won(data.expected_settlement);
 
-      // 출금 내역 화면 출력
+      // 정산 내역 화면 출력
       renderPage(page);
 
     } catch (err) {
@@ -537,11 +548,11 @@
       }
 
       console.error(
-        "출금 내역 조회 오류:",
+        "정산 내역 조회 오류:",
         err
       );
 
-      allWithdrawals = [];
+      allSettlements = [];
 
       $("totalCount").textContent = "0";
 
@@ -549,7 +560,7 @@
         "-";
 
       showMessage(
-        "출금 내역을 불러오지 못했습니다."
+        "정산 내역을 불러오지 못했습니다."
       );
 
       $("pager").replaceChildren();
@@ -557,112 +568,39 @@
   }
 
   // =====================================
-  // 8. 출금 신청 (S-08)
+  // 8. 기존 출금 신청 기능 비활성화
   // =====================================
 
-  $("withdrawForm").addEventListener(
-    "submit",
-    async function (e) {
-      e.preventDefault();
+  // JSP 변경 전에도 기존 출금 요청 방지
+  // JSP 수정 완료 후에는 제거해도 됨
 
-      // 중복 출금 신청 방지
-      if (submitting) {
-        return;
+  const withdrawForm = $("withdrawForm");
+
+  if (withdrawForm) {
+    withdrawForm.addEventListener(
+      "submit",
+      function (e) {
+        e.preventDefault();
       }
+    );
+  }
 
-      const raw =
-        $("amount").value.trim();
+  const amountInput = $("amount");
 
-      // 입력값 누락 확인
-      if (!raw) {
-        alert(
-          "출금 금액을 입력해 주세요."
-        );
-        return;
-      }
+  if (amountInput) {
+    amountInput.disabled = true;
+  }
 
-      const parsedAmount = Number(raw);
+  const withdrawBtn = $("withdrawBtn");
 
-      const amount =
-        Number.isFinite(parsedAmount)
-          ? parsedAmount
-          : raw;
-
-      // 신청 확인창
-      if (
-        !confirm(
-          raw +
-          "원을 출금 신청하시겠습니까?"
-        )
-      ) {
-        return;
-      }
-
-      submitting = true;
-
-      $("withdrawBtn").disabled = true;
-
-      try {
-        // 실제 출금 신청 API
-        const result = await api.post(
-          "/seller/withdrawals",
-          {
-            amount: amount
-          }
-        );
-
-        if (
-          !result ||
-          result.code !== "ok"
-        ) {
-          throw new Error(
-            "출금 신청 API 응답 오류"
-          );
-        }
-
-        alert(
-          "출금 신청이 완료되었습니다.\n" +
-          "관리자 승인 후 처리됩니다."
-        );
-
-        // 입력값 초기화
-        $("amount").value = "";
-
-        // 페이지 초기화
-        currentPage = 1;
-
-        // 최신 출금 내역 다시 조회
-        await loadWithdrawals(1);
-
-      } catch (err) {
-        if (
-          err &&
-          err.message !== "UNAUTHORIZED"
-        ) {
-          console.error(
-            "출금 신청 실패:",
-            err
-          );
-
-          alert(
-            "출금 신청에 실패했습니다.\n" +
-            "출금 가능액 초과, 계좌 미등록 또는 " +
-            "서버 오류일 수 있습니다."
-          );
-        }
-
-      } finally {
-        submitting = false;
-
-        $("withdrawBtn").disabled = false;
-      }
-    }
-  );
+  if (withdrawBtn) {
+    withdrawBtn.disabled = true;
+  }
 
   // =====================================
-  // 9. 최초 출금 내역 조회
+  // 9. 최초 정산 내역 조회
   // =====================================
 
-  loadWithdrawals(1);
+  loadSettlements(1);
 
 })();
