@@ -111,11 +111,6 @@
       수익금 내역
     </a>
 
-    <!-- 출금 -->
-    <a href="withdraw.jsp">
-      출금
-    </a>
-
     <!-- 판매자 정보 수정 -->
     <a href="settings.jsp">
       정보 수정
