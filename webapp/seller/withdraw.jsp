@@ -1,22 +1,22 @@
 <%@ page contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" %>
 <%@ include file="include/header.jsp" %>
 
-<h2>정산 관리</h2>
+<h2>출금</h2>
 
-<!-- seller-ui-build: SELLER-CLEAN-20261220-R7 -->
+<!-- seller-ui-build: SELLER-CLEAN-20261221-R8 -->
 
 <%-- =====================================
-     1. 정산 예정액 조회
-     GET /api/seller/revenues (S-07)
+     1. 출금 가능액 조회
+     GET /api/seller/withdrawals (S-09)
 ===================================== --%>
 
 <section class="panel">
 
-  <h3>정산 예정액</h3>
+  <h3>출금 가능액</h3>
 
-  <!-- 정산 예정액 조회 결과 -->
+  <!-- 출금 가능액 조회 결과 -->
   <p>
-    정산 예정액:
+    출금 가능액:
     <strong id="availableAmount">-</strong>
   </p>
 
@@ -35,21 +35,21 @@
 
 
 <%-- =====================================
-     2. S-07 정산 내역 조회
-     GET /api/seller/revenues?page=N
+     2. S-09 출금 내역 조회
+     GET /api/seller/withdrawals?page=N
 
-     - 전체 정산 내역 조회
-     - 주문일 최신순 정렬
+     - 전체 출금 내역 조회
+     - 신청일 최신순 정렬
      - 페이지당 10건 출력
 ===================================== --%>
 
-<h3>정산 내역</h3>
+<h3>출금 내역</h3>
 
 <div class="list-meta">
 
   <p>
     총 <strong id="totalCount">0</strong>건
-    <small>주문일 최신순 · 페이지당 10건</small>
+    <small>신청일 최신순 · 페이지당 10건</small>
   </p>
 
 </div>
@@ -60,10 +60,10 @@
 
     <thead>
       <tr>
-        <th>정산 ID</th>
-        <th>주문일</th>
-        <th>정산 금액</th>
-        <th>정산 상태</th>
+        <th>출금 ID</th>
+        <th>신청일</th>
+        <th>금액</th>
+        <th>처리 상태</th>
       </tr>
     </thead>
 
@@ -90,16 +90,18 @@
 <div
   id="pager"
   class="pager"
-  aria-label="정산 내역 페이지">
+  aria-label="출금 내역 페이지">
 </div>
 
 
 <%-- =====================================
-     4. 실제 정산 관리 API 연동
+     4. 실제 출금 내역 API 연동
 
-     S-07 정산 예정액 및 정산 내역 조회
+     S-09 출금 내역 조회
+
+     기존 S-08 출금 신청 UI 및 호출 제거
 ===================================== --%>
 
-<script src="resources/js/seller/withdraw.js?v=20261220-R7"></script>
+<script src="resources/js/seller/withdraw.js?v=20261221-R8"></script>
 
 <%@ include file="include/footer.jsp" %>

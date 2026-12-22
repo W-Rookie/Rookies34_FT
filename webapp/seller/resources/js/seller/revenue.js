@@ -3,13 +3,11 @@
  *
  * GET /api/seller/revenues?status&date_from&date_to&page
  *
- * 취약점 진단 실습용 프론트엔드
  * - 정산 예정액 조회
- * - 관리자 정산 처리 상태 표시
- * - 전체 수익금 데이터를 모아 날짜 최신순으로 정렬
+ * - 정산 처리 상태 표시
+ * - 전체 수익금 데이터 날짜 최신순 정렬
  * - 페이지당 10건 출력
- * - HTML 출력 이스케이프 미적용
- * - 프론트엔드 날짜 범위 검증 미적용
+ * - 기존 실습 환경 유지
  * - 실제 API 사용 / 더미데이터 사용하지 않음
  */
 
@@ -21,7 +19,7 @@
   const PAGE_SIZE = 10;
   const MAX_FETCH_PAGES = 100;
 
-  // 실제 API 연동 경로
+  // 기존 S-07 API 연동 경로
   const API_PATH = "/seller/revenues";
 
   const STATUS_LABEL = {
@@ -58,7 +56,7 @@
   function td(value) {
     const cell = document.createElement("td");
 
-    // 실습용: 기존 HTML 출력 방식 유지
+    // 기존 출력 방식 유지
     cell.innerHTML =
       value === null || value === undefined
         ? "-"
@@ -110,6 +108,7 @@
 
   function renderPager() {
     const pager = $("pager");
+
     pager.replaceChildren();
 
     const totalPages = Math.ceil(
@@ -240,7 +239,6 @@
 
   // =====================================
   // 4. 현재 페이지 출력
-  // 전체 정렬이 완료된 데이터 사용
   // =====================================
 
   function renderPage(page) {
@@ -326,7 +324,6 @@
       });
     }
 
-    // 페이지네이션 출력
     renderPager();
   }
 
@@ -438,7 +435,6 @@
       // ④ 정산 예정액 출력
       // =====================================
 
-      // 서버에서 산정한 정산 예정액 표시
       const expected =
         firstPageData?.expected_settlement;
 
@@ -503,12 +499,11 @@
     function (e) {
       e.preventDefault();
 
-      // 기존 실습용 날짜 범위 처리 방식 유지
+      // 기존 검색 조건 처리 방식 유지
       appliedFilters = readFilters();
 
       currentPage = 1;
 
-      // 검색 조건에 맞는 내역 전체 재조회
       loadRevenues();
     }
   );
