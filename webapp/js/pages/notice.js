@@ -12,8 +12,8 @@ async function loadList() {
       <thead><tr><th>제목</th><th class="w-date">작성일</th></tr></thead>
       <tbody>${res.notices.map((n) => `
         <tr class="${n.is_pinned ? 'pinned' : ''}">
-          <td><a href="notice.jsp?id=${encodeURIComponent(n.notice_id)}">${n.is_pinned ? '<span class="badge">공지</span>' : ''}${n.title}</a></td>
-          <td>${n.created_at.slice(0, 10)}</td>
+          <td><a href="notice.jsp?id=${encodeURIComponent(n.notice_id)}">${n.is_pinned ? '<span class="badge">공지</span>' : ''}${escapeHtml(n.title)}</a></td>
+          <td>${escapeHtml(String(n.created_at ?? '').slice(0, 10))}</td>
         </tr>`).join('')}
       </tbody>
     </table>
@@ -26,12 +26,12 @@ async function loadDetail() {
   if (res.code !== 'ok') { box.innerHTML = '<p class="empty">존재하지 않는 글입니다.</p>'; return; }
   box.innerHTML = `
     <div class="post">
-      <h3>${res.title}</h3>
-      <p class="post-date">${res.created_at}</p>
+      <h3>${escapeHtml(res.title)}</h3>
+      <p class="post-date">${escapeHtml(res.created_at)}</p>
       <div class="post-body"></div>
       <a class="btn" href="notice.jsp">목록</a>
     </div>`;
-  box.querySelector('.post-body').innerHTML = res.content; // 줄바꿈은 CSS pre-wrap
+  box.querySelector('.post-body').innerHTML = sanitizeHtml(res.content); // 줄바꿈은 CSS pre-wrap
 }
 
 noticeId ? loadDetail() : loadList();

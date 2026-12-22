@@ -20,7 +20,7 @@ function itemActions(orderId, i) {
   return [
     can.includes('CANCEL') ? `<a class="btn btn-small" href="${url}&type=CANCEL">취소 신청</a>` : '',
     can.includes('RETURN') ? `<a class="btn btn-small" href="${url}&type=RETURN">반품·교환 신청</a>` : '',
-    (i.status === 'COMPLETED' || i.status === 'DELIVERED') ? `<a class="btn btn-small" href="mypage-reviews.jsp?order_item_id=${i.order_item_id}&product=${encodeURIComponent(i.name)}">후기 쓰기</a>` : '',
+    (i.status === 'COMPLETED' || i.status === 'DELIVERED') ? `<a class="btn btn-small" href="mypage-reviews.jsp?order_item_id=${encodeURIComponent(i.order_item_id)}&product=${encodeURIComponent(i.name)}">후기 쓰기</a>` : '',
   ].join('');
 }
 
@@ -36,19 +36,19 @@ function itemActions(orderId, i) {
 
   box.innerHTML = `
     <table class="info-table">
-      <tr><th>주문번호</th><td>${res.order_id}</td></tr>
-      <tr><th>주문일시</th><td>${res.ordered_at}</td></tr>
-      <tr><th>주문상태</th><td>${statusLabel(status)}</td></tr>
-      <tr><th>결제수단</th><td>${LABEL.payment[res.payment_method] || res.payment_method}</td></tr>
+      <tr><th>주문번호</th><td>${escapeHtml(res.order_id)}</td></tr>
+      <tr><th>주문일시</th><td>${escapeHtml(res.ordered_at)}</td></tr>
+      <tr><th>주문상태</th><td>${escapeHtml(statusLabel(status))}</td></tr>
+      <tr><th>결제수단</th><td>${escapeHtml(LABEL.payment[res.payment_method] || res.payment_method)}</td></tr>
       <tr><th>결제금액</th><td><b>${won(res.total_amount)}</b></td></tr>
-      <tr><th>받는 분</th><td>${res.recipient_name} / ${res.recipient_phone}</td></tr>
-      <tr><th>배송지</th><td>[${res.zipcode}] ${res.address} ${res.address_detail}</td></tr>
-      <tr><th>요청사항</th><td>${res.delivery_request || '-'}</td></tr>
+      <tr><th>받는 분</th><td>${escapeHtml(res.recipient_name)} / ${escapeHtml(res.recipient_phone)}</td></tr>
+      <tr><th>배송지</th><td>[${escapeHtml(res.zipcode)}] ${escapeHtml(res.address)} ${escapeHtml(res.address_detail)}</td></tr>
+      <tr><th>요청사항</th><td>${escapeHtml(res.delivery_request || '-')}</td></tr>
     </table>
     <h3 class="sub-title">주문 상품</h3>
     <ul class="order-items">
-      ${res.items.map((i) => `<li><a href="product.jsp?id=${encodeURIComponent(i.product_id)}">${i.name}</a>
-        <span class="badge">${statusLabel(i.status)}</span>
+      ${res.items.map((i) => `<li><a href="product.jsp?id=${encodeURIComponent(i.product_id)}">${escapeHtml(i.name)}</a>
+        <span class="badge">${escapeHtml(statusLabel(i.status))}</span>
         <span>${Number(i.quantity)}개</span><b>${won(i.price * i.quantity)}</b>
         <span class="item-actions">${itemActions(res.order_id, i)}</span></li>`).join('')}
     </ul>

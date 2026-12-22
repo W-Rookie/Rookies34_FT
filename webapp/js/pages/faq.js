@@ -7,8 +7,8 @@ async function load() {
   if (res.code !== 'ok') return;
   document.getElementById('faq-list').innerHTML = res.faqs.length ? res.faqs.map((f) => `
     <li class="faq-item">
-      <button type="button" class="faq-q"><span class="badge">${LABEL.faqCategory[f.faq_category] || f.faq_category}</span>${f.title}</button>
-      <div class="faq-a pre-wrap" hidden>${f.content}</div>
+      <button type="button" class="faq-q"><span class="badge">${escapeHtml(LABEL.faqCategory[f.faq_category] || f.faq_category)}</span>${escapeHtml(f.title)}</button>
+      <div class="faq-a pre-wrap" hidden>${sanitizeHtml(f.content)}</div>
     </li>`).join('') : '<li class="empty">등록된 질문이 없습니다.</li>';
   renderPagination(document.getElementById('pagination'), page, res.num, (p) => { page = p; load(); }, SMALL_PAGE_SIZE);
 }

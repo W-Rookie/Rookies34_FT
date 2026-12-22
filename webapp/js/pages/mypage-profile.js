@@ -1,16 +1,18 @@
 // 마이컬리 > 회원 정보 관리 — 정보 수정 / 비밀번호 변경
-// [규격서 없음] 기존 정보 조회 GET /api/me 는 프론트가 가정한 API
+// 기존 정보 조회: POST /api/me (비밀번호 재확인 포함, 12/22 백엔드 변경)
 requireLogin();
 const infoForm = document.getElementById('info-form');
 const pwForm = document.getElementById('pw-form');
 
-async function load() {
-  const res = await api.getMe();
-  if (res.code !== 'ok') return;
+// 서버가 비밀번호를 확인해 준 경우에만 회원 정보를 받아 표시
+async function load(password) {
+  const res = await api.getProfile(password);
+  if (res.code !== 'ok') return false;
   document.getElementById('login-id').textContent = res.login_id;
   ['name', 'email', 'phone', 'birth_date'].forEach((k) => { infoForm.elements[k].value = res[k] || ''; });
   const g = infoForm.querySelector(`input[name="gender"][value="${res.gender || 'NONE'}"]`);
   if (g) g.checked = true;
+  return true;
 }
 
 infoForm.onsubmit = async (e) => {
@@ -41,4 +43,13 @@ pwForm.onsubmit = async (e) => {
   pwForm.reset();
 };
 
-load();
+Reauth.create({
+  area: 'buyer',
+  box: document.getElementById('reauth-box'),
+  content: document.getElementById('profile-content'),
+  description: '개인정보와 중요 기능을 보호하기 위해 현재 비밀번호를 다시 확인합니다.',
+  getLoginToken: auth.getToken,
+  onUnauthorized: handleUnauthorized,
+  verify: load,
+  onCancel: () => { location.href = 'mypage-orders.jsp'; },
+}).show();

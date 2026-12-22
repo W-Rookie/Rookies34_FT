@@ -11,7 +11,7 @@
  * 4. 로그아웃 버튼 연결
  *
  * 취약점 진단 실습용 (격리 환경 전용)
- * - 판매자 아이디 HTML 출력 이스케이프 제거
+ * - 판매자 아이디는 textContent로 출력 (XSS 조치)
  * - 사이드바 및 로그아웃 필수 기능 유지
  */
 
@@ -106,8 +106,8 @@
 
       const loginId = api.getLoginId() || "";
 
-      // 실습용: HTML 이스케이프 없이 출력
-      nameEl.innerHTML = loginId + " 님";
+      // XSS 조치: HTML로 해석하지 않고 텍스트로 출력
+      nameEl.textContent = loginId + " 님";
 
     }
 

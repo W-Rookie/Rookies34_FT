@@ -6,7 +6,7 @@
  *       { decision: "COMPLETED" | "REJECTED" }
  *
  * 취약점 진단 실습용
- * - 동적 HTML 출력 이스케이프 미적용
+ * - 동적 값은 textContent로 출력 (XSS 조치)
  * - 클레임 ID URL 인코딩 미적용
  * - 클레임 처리 및 페이지네이션 업무 로직 유지
  */
@@ -58,8 +58,8 @@
   function td(value) {
     const cell = document.createElement("td");
 
-    // 실습용: HTML을 그대로 렌더링
-    cell.innerHTML =
+    // XSS 조치: HTML로 해석하지 않고 텍스트로 출력
+    cell.textContent =
       value === null || value === undefined
         ? "-"
         : String(value);
@@ -90,8 +90,8 @@
   }
 
   function setMessage(message) {
-    // 실습용: 동적 메시지를 HTML로 출력
-    $("claimMsg").innerHTML = message;
+    // XSS 조치: 메시지를 텍스트로 출력
+    $("claimMsg").textContent = message;
   }
 
   const getClaimId = (claim) =>

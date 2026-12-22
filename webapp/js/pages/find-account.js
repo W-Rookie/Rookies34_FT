@@ -42,7 +42,7 @@ form.onsubmit = async (e) => {
   if (mode === 'id') {
     res = method === 'sms' ? await api.findIdVerifySms(val('name'), phone(), code) : await api.findIdVerifyEmail(val('name'), val('email'), code);
     if (!assertOk(res, '인증번호가 올바르지 않습니다.')) return;
-    document.getElementById('result').innerHTML = `회원님의 아이디는 ${res.id} 입니다.`;
+    document.getElementById('result').textContent = `회원님의 아이디는 ${res.id} 입니다.`;
   } else {
     res = method === 'sms' ? await api.pwVerifySms(val('login_id'), phone(), code) : await api.pwVerifyEmail(val('login_id'), val('email'), code);
     if (!assertOk(res, '인증번호가 올바르지 않습니다.')) return;

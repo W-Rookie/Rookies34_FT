@@ -15,6 +15,7 @@
   <%@ include file="WEB-INF/jsp/common/footer.jsp" %>
 
   <%@ include file="WEB-INF/jsp/common/scripts.jsp" %>
-  <script src="js/pages/faq.js"></script>
+  <script src="js/purify.min.js"></script>
+  <script src="js/pages/faq.js?v=xss-fix-1"></script>
 </body>
 </html>

@@ -12,7 +12,7 @@ async function renderHeader() {
   try {
     // U-58 내 정보 조회 → 이름 표시
     const me = await api.getMe();
-    if (me.code === 'ok') document.getElementById('user-name').innerHTML = `${me.name}님`;
+    if (me.code === 'ok') document.getElementById('user-name').textContent = `${me.name}님`;
     // U-30 장바구니 개수
     const cart = await api.getCart();
     if (cart.code === 'ok') document.getElementById('cart-count').textContent = cart.num;
@@ -26,6 +26,13 @@ document.getElementById('logout-btn').onclick = async (e) => {
   auth.clear(); // 11/25 협의: 로그아웃 = 브라우저의 토큰 삭제 (서버 호출 없음)
   location.href = 'index.jsp';
 };
+
+const searchInput =
+  document.querySelector('form.search input[name="keyword"]');
+
+if (searchInput) {
+  searchInput.value = qs('keyword') || '';
+}
 
 renderHeader();
 renderMypageNav();

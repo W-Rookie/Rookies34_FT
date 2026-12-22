@@ -18,7 +18,7 @@ async function load() {
     <div class="cart-row" data-id="${Number(i.cart_item_id)}">
       <input type="checkbox" class="item-check" checked>
       <div class="cart-thumb">${imgTag(i.thumbnail, i.name)}</div>
-      <a class="cart-name" href="product.jsp?id=${encodeURIComponent(i.product_id)}">${i.name}</a>
+      <a class="cart-name" href="product.jsp?id=${encodeURIComponent(i.product_id)}">${escapeHtml(i.name)}</a>
       <div class="qty-box small">
         <button type="button" data-act="minus">-</button>
         <span>${Number(i.quantity)}</span>

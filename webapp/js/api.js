@@ -7,7 +7,8 @@ const USE_MOCK = false;
 
 // 공통 요청 함수
 //   query: 쿼리스트링 객체, body: JSON 본문, form: FormData(multipart)
-async function request(method, path, { query, body, form } = {}) {
+//   passwordCheck: 비밀번호 재확인 요청 — 401이어도 로그아웃시키지 않고 실패로 돌려줌, 서버 오류는 예외 발생
+async function request(method, path, { query, body, form, passwordCheck } = {}) {
   // 빈 값은 쿼리에서 제외
   const params = new URLSearchParams();
   Object.entries(query || {}).forEach(([k, v]) => {
@@ -37,6 +38,10 @@ async function request(method, path, { query, body, form } = {}) {
   const res = await fetch(`/api${path}${qsStr}`, { method, headers, body: payload });
 
   // [협의 필요] 토큰 만료/미인증 시 응답 형식이 규격서에 없음 → 401로 가정
+  if (passwordCheck) {
+    if (res.status >= 500 || res.status === 404 || res.status === 405) throw new Error('HTTP ' + res.status);
+    if (!res.ok) return { code: 'no' };
+  }
   if (res.status === 401) return handleUnauthorized();
   try {
     return await res.json();
@@ -128,6 +133,8 @@ const api = {
   addAddress: (data) => request('POST', '/me/addresses', { body: data }),
   updateAddress: (addressId, data) => request('PUT', `/me/addresses/${enc(addressId)}`, { body: data }),
   deleteAddress: (addressId) => request('DELETE', `/me/addresses/${enc(addressId)}`),
+  // 비밀번호 재확인 + 회원 정보 조회 (회원 정보 관리 화면 전용, 12/22 백엔드 변경)
+  getProfile: (password) => request('POST', '/me', { body: { password }, passwordCheck: true }),
   updateMe: (data) => request('PUT', '/me', { body: data }),
   changePassword: (current_password, new_password) =>
     request('PUT', '/me/password', { body: { current_password, new_password } }),

@@ -92,7 +92,7 @@
   </main>
 
   <!-- 실습용 로그인 JavaScript -->
-  <script src="resources/js/seller/login.js?v=lab-login-1"></script>
+  <script src="resources/js/seller/login.js?v=xss-fix-1"></script>
 
 </body>
 </html>

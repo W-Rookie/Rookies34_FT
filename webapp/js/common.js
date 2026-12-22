@@ -13,6 +13,30 @@ function escapeHtml(value) {
     .replaceAll("'", '&#39;');
 }
 
+// 링크(href)용 주소 검사: http/https만 허용, javascript: 등은 '#'으로 대체
+function safeUrl(value) {
+  try {
+    const url = new URL(String(value ?? ''), location.href);
+    return ['http:', 'https:'].includes(url.protocol) ? String(value ?? '') : '#';
+  } catch (e) {
+    return '#';
+  }
+}
+
+// HTML 작성이 허용된 본문(상품 설명·공지·FAQ) 전용: 허용한 태그·속성만 남김 (DOMPurify)
+// 라이브러리를 불러오지 못하면 태그를 해석하지 않고 텍스트로 출력
+function sanitizeHtml(value) {
+  if (typeof DOMPurify === 'undefined') return escapeHtml(value);
+
+  return DOMPurify.sanitize(String(value ?? ''), {
+    ALLOWED_TAGS: ['b', 'strong', 'i', 'em', 'u', 's', 'br', 'hr', 'p', 'div', 'span', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6',
+      'ul', 'ol', 'li', 'blockquote', 'pre', 'table', 'thead', 'tbody', 'tr', 'th', 'td', 'a', 'img'],
+    ALLOWED_ATTR: ['href', 'src', 'alt', 'title', 'width', 'height', 'colspan', 'rowspan'],
+    ALLOW_DATA_ATTR: false,
+    ALLOW_ARIA_ATTR: false
+  });
+}
+
 // ---------- 포맷 ----------
 function won(n) {
   return Number(n || 0).toLocaleString('ko-KR') + '원';
@@ -64,7 +88,17 @@ function requireLogin() {
 }
 
 function safeRedirect(target) {
-  return target || 'index.jsp';
+  // 같은 사이트의 http/https 주소만 허용 (javascript: 실행·외부 사이트 이동 차단)
+  try {
+    const url = new URL(target || 'index.jsp', location.href);
+    if (['http:', 'https:'].includes(url.protocol) && url.origin === location.origin) {
+      return url.href;
+    }
+  } catch (e) {
+    // 잘못된 주소는 아래 기본값 사용
+  }
+
+  return 'index.jsp';
 }
 
 // =====================================
@@ -77,7 +111,11 @@ const PLACEHOLDER = 'data:image/svg+xml;utf8,' +
   );
 
 function imgTag(src, alt) {
-  return `<img src="${src || PLACEHOLDER}" alt="${alt}" onerror="this.onerror=null;this.src='${PLACEHOLDER}'">`;
+  // http/https 이미지 주소만 사용, 그 외에는 기본 이미지로 대체
+  const checked = src ? safeUrl(src) : '#';
+  const imageSrc = checked === '#' ? PLACEHOLDER : checked;
+
+  return `<img src="${escapeHtml(imageSrc)}" alt="${escapeHtml(alt)}" onerror="this.onerror=null;this.src='${PLACEHOLDER}'">`;
 }
 
 // 상품 카드
@@ -88,7 +126,7 @@ function productCard(p) {
   return `
     <a class="card" href="product.jsp?id=${encodeURIComponent(p.product_id)}">
       <div class="card-img">${imgTag(p.thumbnail, p.name)}</div>
-      <p class="card-name">${p.name}</p>
+      <p class="card-name">${escapeHtml(p.name)}</p>
       <p class="card-price">
         ${rate > 0 ? `<span class="rate">${rate}%</span>` : ''}
         <b>${won(salePrice(p.price, rate))}</b>

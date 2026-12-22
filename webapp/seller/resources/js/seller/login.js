@@ -19,7 +19,7 @@
  *
  * [실습용 변경]
  * - HTML5 기본 폼 검증 비활성화
- * - 메시지 출력에 innerHTML 사용
+ * - 메시지는 textContent로 출력 (XSS 조치)
  *
  * 아이디 형식 및 비밀번호 복잡도 검사는
  * 기존 코드에도 적용되어 있지 않음
@@ -67,7 +67,7 @@
   // =====================================
 
   function showMessage(text) {
-    msg.innerHTML = text;
+    msg.textContent = text;
   }
 
   function clearMessage() {

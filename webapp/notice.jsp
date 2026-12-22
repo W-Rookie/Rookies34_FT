@@ -13,6 +13,7 @@
   <%@ include file="WEB-INF/jsp/common/footer.jsp" %>
 
   <%@ include file="WEB-INF/jsp/common/scripts.jsp" %>
-  <script src="js/pages/notice.js"></script>
+  <script src="js/purify.min.js"></script>
+  <script src="js/pages/notice.js?v=xss-fix-1"></script>
 </body>
 </html>

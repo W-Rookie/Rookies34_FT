@@ -15,10 +15,10 @@ async function showOrderPicker() {
     <p class="hint">신청할 주문을 선택해 주세요.</p>
     <ul>${(res.orders || []).map((o) => `
       <li class="order-card">
-        <p class="order-date">${o.ordered_at.slice(0, 10)} · 주문번호 ${o.order_id}</p>
-        <p class="order-name">${o.product_name}${o.item_count > 1 ? ` 외 ${o.item_count - 1}건` : ''}</p>
-        <p>${won(o.total_amount)} · <b>${LABEL.orderStatus[normStatus(o.status)] || o.status}</b></p>
-        <a class="btn btn-small" href="claim.jsp?order_id=${o.order_id}">선택</a>
+        <p class="order-date">${escapeHtml(String(o.ordered_at ?? '').slice(0, 10))} · 주문번호 ${escapeHtml(o.order_id)}</p>
+        <p class="order-name">${escapeHtml(o.product_name)}${o.item_count > 1 ? ` 외 ${o.item_count - 1}건` : ''}</p>
+        <p>${won(o.total_amount)} · <b>${escapeHtml(LABEL.orderStatus[normStatus(o.status)] || o.status)}</b></p>
+        <a class="btn btn-small" href="claim.jsp?order_id=${encodeURIComponent(o.order_id)}">선택</a>
       </li>`).join('') || '<li class="empty">최근 3개월 주문이 없습니다.</li>'}
     </ul>`;
 }
@@ -35,11 +35,11 @@ async function showForm() {
 
   box.innerHTML = `
     <form id="claim-form" class="form">
-      <p class="hint">주문번호 ${order.order_id} · ${LABEL.payment[order.payment_method] || order.payment_method}</p>
+      <p class="hint">주문번호 ${escapeHtml(order.order_id)} · ${escapeHtml(LABEL.payment[order.payment_method] || order.payment_method)}</p>
       <h3 class="sub-title">대상 상품</h3>
       ${order.items.map((i) => `
-        <label class="check"><input type="checkbox" name="order_item_ids" value="${i.order_item_id}" data-status="${i.status}" ${String(i.order_item_id) === preItemId ? 'checked' : ''}>
-          ${i.name} (${i.quantity}개, ${won(i.price * i.quantity)}) <span class="badge">${LABEL.orderStatus[i.status] || i.status}</span></label>`).join('')}
+        <label class="check"><input type="checkbox" name="order_item_ids" value="${escapeHtml(i.order_item_id)}" data-status="${escapeHtml(i.status)}" ${String(i.order_item_id) === preItemId ? 'checked' : ''}>
+          ${escapeHtml(i.name)} (${Number(i.quantity)}개, ${won(i.price * i.quantity)}) <span class="badge">${escapeHtml(LABEL.orderStatus[i.status] || i.status)}</span></label>`).join('')}
       <p class="hint" id="item-hint"></p>
 
       <h3 class="sub-title">신청 내용</h3>
@@ -57,7 +57,7 @@ async function showForm() {
         <label>계좌번호<input name="refund_account_no" inputmode="numeric" placeholder="숫자만 (테스트 계좌만 사용)"></label>
         <label>예금주<input name="refund_account_holder"></label>
       </div>
-      <div class="btn-row"><a class="btn" href="order-detail.jsp?order_id=${order.order_id}">취소</a>
+      <div class="btn-row"><a class="btn" href="order-detail.jsp?order_id=${encodeURIComponent(order.order_id)}">취소</a>
         <button class="btn btn-primary" type="submit">신청하기</button></div>
     </form>`;
   // [협의 필요] 은행 코드값이 규격서에 정의되어 있지 않음 (refund_bank enum)

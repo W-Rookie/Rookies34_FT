@@ -143,6 +143,6 @@
      6. 실제 상품 문의 API 연동
      더미데이터 사용하지 않음
 ===================================== -->
-<script src="resources/js/seller/inquiries.js?v=lab-3"></script>
+<script src="resources/js/seller/inquiries.js?v=xss-fix-1"></script>
 
 <%@ include file="include/footer.jsp" %>

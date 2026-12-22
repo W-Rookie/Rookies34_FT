@@ -2,8 +2,8 @@
 /**
  * settings.js - 판매자 마이페이지 및 정보 수정 (S-10)
  *
- * GET /api/seller/profile          판매자 정보 조회
- * PUT /api/seller/profile          판매자 정보 수정 (JSON)
+ * POST /api/seller/profile         비밀번호 재확인 + 판매자 정보 조회 { password }
+ * PUT  /api/seller/profile         판매자 정보 수정 (JSON, password 포함)
  * GET /api/seller/cert-file?path=  사업자등록증 다운로드
  *
  * 취약점 진단 실습용 (격리 환경 전용)
@@ -15,7 +15,6 @@
  * - 저장 확인, 중복 제출 방지, API 응답 및 오류 확인
  *
  * [실습용 변경]
- * - 동적 판매자 정보 HTML 출력 이스케이프 제거
  * - 계좌번호 조회 화면 마스킹 제거
  * - 입력 길이 및 숫자 형식 검사 제거
  *
@@ -45,8 +44,8 @@
   // =====================================
 
   function show(id, value) {
-    // 실습용: 동적 값을 HTML로 렌더링
-    $(id).innerHTML =
+    // XSS 조치: HTML로 해석하지 않고 텍스트로 출력
+    $(id).textContent =
       value === null || value === undefined || value === ""
         ? "-"
         : String(value);
@@ -64,7 +63,7 @@
     if (bank && !exists) {
       const option = document.createElement("option");
       option.value = bank;
-      option.innerHTML = bank;
+      option.textContent = bank;
       select.appendChild(option);
     }
 
@@ -86,11 +85,12 @@
   }
 
   // =====================================
-  // 2. 판매자 정보 조회
-  // GET /api/seller/profile
+  // 2. 비밀번호 재확인 + 판매자 정보 조회
+  // POST /api/seller/profile { password }
+  // 서버가 확인해 준 경우에만 true
   // =====================================
 
-  async function loadProfile() {
+  async function loadProfile(password) {
     profileMsg.innerHTML = "판매자 정보를 불러오는 중입니다.";
     certMsg.innerHTML = "";
 
@@ -99,7 +99,11 @@
     saveBtn.disabled = true;
 
     try {
-      const data = await api.get("/seller/profile");
+      const data = await api.post(
+        "/seller/profile",
+        { password: password },
+        { skipAuthRedirect: true }
+      );
 
       if (!data || data.code !== "ok") {
         throw new Error("판매자 정보 조회 응답 오류");
@@ -153,12 +157,9 @@
 
       profileMsg.innerHTML = "";
       saveBtn.disabled = false;
+      return true;
 
     } catch (err) {
-      if (err && err.message === "UNAUTHORIZED") {
-        return;
-      }
-
       console.error("판매자 정보 조회 실패:", err);
 
       profileMsg.innerHTML =
@@ -170,6 +171,13 @@
 
       // 조회 실패 시 빈 정보가 저장되지 않도록
       // 저장 버튼 비활성화 유지
+
+      // 통신·서버 오류는 비밀번호 불일치와 구분
+      const status = err && err.status;
+      if (!status || status >= 500 || status === 404 || status === 405) {
+        throw err;
+      }
+      return false;
     }
   }
 
@@ -340,6 +348,13 @@
       return;
     }
 
+    // 현재 비밀번호 (서버에서 검증)
+    const password = $("current_password").value;
+    if (!password) {
+      settingsMsg.innerHTML = "현재 비밀번호를 입력해 주세요.";
+      return;
+    }
+
     // 저장 확인
     if (
       !confirm(
@@ -350,6 +365,7 @@
     }
 
     saveBtn.disabled = true;
+    $("current_password").value = "";
 
     try {
       // 실제 판매자 정보 수정 API
@@ -369,8 +385,11 @@
             $("account_no").value.trim(),
 
           account_holder:
-            $("account_holder").value.trim()
-        }
+            $("account_holder").value.trim(),
+
+          password: password
+        },
+        { skipAuthRedirect: true }
       );
 
       // API 응답 확인
@@ -383,7 +402,7 @@
       settingsMsg.innerHTML = "저장되었습니다.";
 
       // 저장 후 최신 판매자 정보 다시 조회
-      await loadProfile();
+      await loadProfile(password).catch(() => false);
 
     } catch (err) {
       if (err && err.message === "UNAUTHORIZED") {
@@ -396,7 +415,7 @@
       );
 
       settingsMsg.innerHTML =
-        "저장에 실패했습니다. 서버 응답을 확인해 주세요.";
+        "저장에 실패했습니다. 현재 비밀번호와 입력값을 확인해 주세요.";
 
     } finally {
       // 판매자 정보 조회에 성공한 경우에만
@@ -408,9 +427,24 @@
   });
 
   // =====================================
-  // 6. 최초 판매자 정보 조회
+  // 6. 비밀번호 재확인 화면 표시 (성공 시 판매자 정보 표시)
   // =====================================
 
-  loadProfile();
+  Reauth.create({
+    area: "seller",
+    box: $("reauthBox"),
+    content: $("reauthContent"),
+    description: "판매자 정보와 정산 계좌를 보호하기 위해 현재 비밀번호를 다시 확인합니다.",
+    getLoginToken: api.getToken,
+    onUnauthorized: function () {
+      api.clearSession();
+      alert("로그인이 필요합니다.");
+      location.replace(api.LOGIN_URL);
+    },
+    verify: loadProfile,
+    onCancel: function () {
+      location.href = "orders.jsp";
+    }
+  }).show();
 
 })();

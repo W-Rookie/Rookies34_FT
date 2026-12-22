@@ -4,13 +4,19 @@
 
 <h2>판매자 마이페이지</h2>
 
+<%-- 비밀번호 재인증 화면 (../js/reauth.js) --%>
+<div id="reauthBox"></div>
+
+<%-- 재인증 성공 전까지 숨김 --%>
+<div id="reauthContent" hidden>
+
 <p class="msg">
   등록된 판매자 정보를 확인하고 정산 계좌를 관리할 수 있습니다.
 </p>
 
 <%-- =====================================
      1. 판매자 기본 정보 조회
-     GET /api/seller/profile
+     POST /api/seller/profile
 ===================================== --%>
 
 <section class="panel">
@@ -63,7 +69,7 @@
 
 <%-- =====================================
      2. 정산 계좌 정보 조회
-     GET /api/seller/profile
+     POST /api/seller/profile
 ===================================== --%>
 
 <section class="panel">
@@ -233,6 +239,18 @@
         required>
     </div>
 
+    <!-- 현재 비밀번호 (저장 요청에 포함) -->
+    <div>
+      <label for="current_password">현재 비밀번호 *</label>
+
+      <input
+        type="password"
+        id="current_password"
+        autocomplete="current-password"
+        placeholder="정보 수정 확인용"
+        required>
+    </div>
+
     <!-- 저장 버튼 -->
     <button type="submit" id="saveBtn">
       저장
@@ -246,16 +264,19 @@
 </section>
 
 
+</div>
+
 <%-- =====================================
      5. 마이페이지 API 연동
 
-     GET /api/seller/profile
+     POST /api/seller/profile
      PUT /api/seller/profile
      GET /api/seller/cert-file
 
      실습용 settings.js 연결
 ===================================== --%>
 
-<script src="resources/js/seller/settings.js?v=lab-settings-required-1"></script>
+<script src="../js/reauth.js?v=reauth-2"></script>
+<script src="resources/js/seller/settings.js?v=reauth-2"></script>
 
 <%@ include file="include/footer.jsp" %>

@@ -15,9 +15,9 @@ async function loadWritable() {
   if (res.code !== 'ok') return;
   listEl.innerHTML = res.items.length ? res.items.map((i) => `
     <li class="order-card">
-      <p class="order-date">${i.ordered_at.slice(0, 10)} · 주문번호 ${i.order_id}</p>
-      <p class="order-name">${i.name}</p>
-      <button type="button" class="btn btn-small" data-item="${i.order_item_id}" data-name="${i.name}">후기 쓰기</button>
+      <p class="order-date">${escapeHtml(String(i.ordered_at ?? '').slice(0, 10))} · 주문번호 ${escapeHtml(i.order_id)}</p>
+      <p class="order-name">${escapeHtml(i.name)}</p>
+      <button type="button" class="btn btn-small" data-item="${escapeHtml(i.order_item_id)}" data-name="${escapeHtml(i.name)}">후기 쓰기</button>
     </li>`).join('') : '<li class="empty">작성 가능한 후기가 없습니다.</li>';
   renderPagination(document.getElementById('pagination'), page, res.num, (p) => { page = p; load(); }, SMALL_PAGE_SIZE);
 }
@@ -28,8 +28,8 @@ async function loadWritten() {
   listEl.innerHTML = res.reviews.length ? res.reviews.map((r) => `
     <li class="review">
       <p class="review-head"><span class="stars">${'★'.repeat(r.rating)}${'☆'.repeat(5 - r.rating)}</span>
-        <a href="product.jsp?id=${r.product_id}">${r.product_name}</a> · ${r.created_at}</p>
-      <p>${r.content}</p>
+        <a href="product.jsp?id=${encodeURIComponent(r.product_id)}">${escapeHtml(r.product_name)}</a> · ${escapeHtml(r.created_at)}</p>
+      <p>${escapeHtml(r.content)}</p>
       <div class="review-imgs">${(r.images || []).map((src) => imgTag(src, '후기 사진')).join('')}</div>
     </li>`).join('') : '<li class="empty">작성한 후기가 없습니다.</li>';
   renderPagination(document.getElementById('pagination'), page, res.num, (p) => { page = p; load(); }, SMALL_PAGE_SIZE);
@@ -44,7 +44,7 @@ function load() {
 function openWrite(orderItemId, productName) {
   form.reset();
   form.elements.order_item_id.value = orderItemId;
-  document.getElementById('review-target').innerHTML = productName;
+  document.getElementById('review-target').textContent = productName;
   form.hidden = false;
   form.scrollIntoView({ behavior: 'smooth' });
 }

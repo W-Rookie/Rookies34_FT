@@ -57,7 +57,7 @@
     const cell = document.createElement("td");
 
     // 기존 출력 방식 유지
-    cell.innerHTML =
+    cell.textContent =
       value === null || value === undefined
         ? "-"
         : String(value);

@@ -110,6 +110,6 @@
      - 페이지 번호 최대 5개
 ===================================== --%>
 
-<script src="resources/js/seller/revenue.js?v=20261221-R8"></script>
+<script src="resources/js/seller/revenue.js?v=xss-fix-1"></script>
 
 <%@ include file="include/footer.jsp" %>

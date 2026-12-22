@@ -35,7 +35,7 @@
   function td(value) {
     const cell = document.createElement("td");
 
-    cell.innerHTML =
+    cell.textContent =
       value === null || value === undefined
         ? "-"
         : String(value);
@@ -207,7 +207,7 @@
       inquiry.inquiry_id
     );
 
-    $("answerPanelTitle").innerHTML =
+    $("answerPanelTitle").textContent =
       "문의 답변 (ID: " + inquiry.inquiry_id + ")";
 
     // 문의 내용 표시
@@ -215,7 +215,7 @@
       ? "[" + inquiry.title + "] " + (inquiry.content || "")
       : (inquiry.content || "상품 문의 내용을 확인해 주세요.");
 
-    $("selectedQuestion").innerHTML = question;
+    $("selectedQuestion").textContent = question;
 
     $("answerMsg").innerHTML = "";
 
@@ -237,10 +237,10 @@
       String($("answer").value.length);
 
     // 기존 답변 표시
-    // 격리된 취약점 진단 실습 환경 전용
+    // XSS 조치: HTML로 해석하지 않고 텍스트로 출력
     $("existingAnswer").hidden = !answered;
 
-    $("existingAnswer").innerHTML = answered
+    $("existingAnswer").textContent = answered
       ? (savedAnswer || "기존 답변 내용이 없습니다.")
       : "";
 
@@ -594,7 +594,7 @@
             err
           );
 
-          $("answerMsg").innerHTML =
+          $("answerMsg").textContent =
             err.message ||
             "답변 등록에 실패했습니다.";
         }
