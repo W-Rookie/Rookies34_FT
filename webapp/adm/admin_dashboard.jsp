@@ -7,7 +7,7 @@
     <title>관리자 대시보드</title>
 
     <link rel="stylesheet" href="css/admin_dashboard.css">
-    <script src="js/admin_dashboard.js" defer></script>
+    <script src="js/admin_dashboard.js?v=20261222-R9" defer></script>
 </head>
 <body class="admin-dashboard">
     <div class="admin-layout">
