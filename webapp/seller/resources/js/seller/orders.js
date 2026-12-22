@@ -18,7 +18,6 @@
  * - 페이지네이션
  *
  * [실습용으로 제거된 보안 처리]
- * - 동적 주문 데이터 HTML 이스케이프
  * - 송장번호 숫자 및 길이 검사
  * - 배송 예정일 범위 검사
  * - 검색 시작일·종료일 순서 검사
@@ -59,7 +58,7 @@
   function td(value) {
     const cell = document.createElement("td");
 
-    cell.innerHTML =
+    cell.textContent =
       value === null || value === undefined
         ? "-"
         : String(value);
@@ -277,7 +276,7 @@
     const tbody = $("orderTbody");
     tbody.replaceChildren();
 
-    $("totalCount").innerHTML =
+    $("totalCount").textContent =
       String(data.num ?? orders.length);
 
     if (orders.length === 0) {
@@ -565,7 +564,7 @@
     selectedItemId = o.order_item_id;
 
     // 동적 상품명 표시
-    $("shipmentTarget").innerHTML =
+    $("shipmentTarget").textContent =
       "(" + o.order_id + " / " +
       o.product_name + ")";
 
@@ -723,7 +722,7 @@
 
     selectedItemId = o.order_item_id;
 
-    $("cancelTarget").innerHTML =
+    $("cancelTarget").textContent =
       "(" + o.order_id + " / " +
       o.product_name + ")";
 

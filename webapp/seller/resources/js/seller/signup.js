@@ -50,7 +50,7 @@
 
   function setCheckMessage(text, type = "") {
 
-    checkIdMsg.innerHTML = text;
+    checkIdMsg.textContent = text;
 
     checkIdMsg.className = type
       ? "msg " + type

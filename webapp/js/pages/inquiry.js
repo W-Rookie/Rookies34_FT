@@ -11,15 +11,15 @@ async function showList() {
   const res = await api.getInquiries(page);
   if (res.code !== 'ok') return;
   box.innerHTML = `
-    <div class="list-toolbar"><span>총 ${res.num}건</span><a class="btn btn-primary" href="inquiry.jsp?mode=write">문의하기</a></div>
+    <div class="list-toolbar"><span>총 ${escapeHtml(res.num)}건</span><a class="btn btn-primary" href="inquiry.jsp?mode=write">문의하기</a></div>
     <table class="board">
       <thead><tr><th class="w-cat">유형</th><th>제목</th><th class="w-cat">상태</th><th class="w-date">작성일</th></tr></thead>
       <tbody>${res.inquiries.length ? res.inquiries.map((i) => `
         <tr>
-          <td>${LABEL.inquiryCategory[i.category] || i.category}</td>
-          <td><a href="inquiry.jsp?id=${i.inquiry_id}">${i.title}</a></td>
+          <td>${escapeHtml(LABEL.inquiryCategory[i.category] || i.category)}</td>
+          <td><a href="inquiry.jsp?id=${encodeURIComponent(i.inquiry_id)}">${escapeHtml(i.title)}</a></td>
           <td>${i.is_answered ? '<b>답변완료</b>' : '답변대기'}</td>
-          <td>${i.created_at.slice(0, 10)}</td>
+          <td>${escapeHtml(String(i.created_at ?? '').slice(0, 10))}</td>
         </tr>`).join('') : '<tr><td colspan="4" class="empty">문의 내역이 없습니다.</td></tr>'}
       </tbody>
     </table>
@@ -32,12 +32,12 @@ async function showDetail() {
   if (res.code !== 'ok') { box.innerHTML = '<p class="empty">존재하지 않는 문의입니다.</p>'; return; }
   box.innerHTML = `
     <div class="post">
-      <p class="post-date">${LABEL.inquiryCategory[res.category] || res.category}${res.order_id ? ` · 주문번호 ${res.order_id}` : ''}</p>
-      <h3>${res.title}</h3>
-      <p class="post-date">${res.created_at}</p>
-      <div class="post-body">${res.content}</div>
-      ${res.attachment ? `<p>첨부파일: <a href="${res.attachment}" target="_blank">${res.attachment.split('/').pop()}</a></p>` : ''}
-      <div class="answer">${res.answer ? `<b>관리자</b><div class="pre-wrap">${res.answer}</div>` : '아직 답변이 등록되지 않았습니다.'}</div>
+      <p class="post-date">${escapeHtml(LABEL.inquiryCategory[res.category] || res.category)}${res.order_id ? ` · 주문번호 ${escapeHtml(res.order_id)}` : ''}</p>
+      <h3>${escapeHtml(res.title)}</h3>
+      <p class="post-date">${escapeHtml(res.created_at)}</p>
+      <div class="post-body">${escapeHtml(res.content)}</div>
+      ${res.attachment ? `<p>첨부파일: <a href="${escapeHtml(safeUrl(res.attachment))}" target="_blank" rel="noopener">${escapeHtml(String(res.attachment).split('/').pop())}</a></p>` : ''}
+      <div class="answer">${res.answer ? `<b>관리자</b><div class="pre-wrap">${escapeHtml(res.answer)}</div>` : '아직 답변이 등록되지 않았습니다.'}</div>
       <a class="btn" href="inquiry.jsp">목록</a>
     </div>`;
 }
@@ -46,7 +46,7 @@ async function showWrite() {
   // 관련 주문 선택용으로 최근 주문 불러오기
   const orders = await api.getOrders({ period: '3M', page: 1 });
   const orderOptions = (orders.orders || [])
-    .map((o) => `<option value="${o.order_id}">${o.order_id} · ${o.product_name}</option>`).join('');
+    .map((o) => `<option value="${escapeHtml(o.order_id)}">${escapeHtml(o.order_id)} · ${escapeHtml(o.product_name)}</option>`).join('');
 
   box.innerHTML = `
     <form id="write-form" class="form">

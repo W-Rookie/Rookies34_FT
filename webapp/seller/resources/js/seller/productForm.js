@@ -57,8 +57,19 @@
   // =====================================
 
   function showError(text) {
-    msg.innerHTML = text;
+    msg.textContent = text;
     msg.style.color = "#dc2626";
+  }
+
+  // http/https 이미지 주소만 허용
+  function isSafeImageUrl(value) {
+    try {
+      return ["http:", "https:"].includes(
+        new URL(value, location.href).protocol
+      );
+    } catch (e) {
+      return false;
+    }
   }
 
   function clearError() {
@@ -67,7 +78,7 @@
 
   function showNotice(text) {
     if (modeNotice) {
-      modeNotice.innerHTML = text;
+      modeNotice.textContent = text;
     }
   }
 
@@ -123,7 +134,7 @@
         product.thumbnail ||
         product.thumbnail_url;
 
-      if (thumbnail) {
+      if (thumbnail && isSafeImageUrl(thumbnail)) {
 
         const img = document.createElement("img");
 
@@ -158,7 +169,7 @@
 
       images.forEach(function (url) {
 
-        if (!url) {
+        if (!url || !isSafeImageUrl(url)) {
           return;
         }
 

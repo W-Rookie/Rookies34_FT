@@ -17,15 +17,15 @@ async function loadProduct() {
   document.getElementById('product').innerHTML = `
     <div class="detail-img">${imgTag(res.thumbnail, res.name)}</div>
     <div class="detail-info">
-      <h2>${res.name}</h2>
+      <h2>${escapeHtml(res.name)}</h2>
       <p class="detail-price">
         ${rate > 0 ? `<span class="rate">${rate}%</span>` : ''}
         <b>${won(salePrice(res.price, rate))}</b>
         ${rate > 0 ? `<del>${won(res.price)}</del>` : ''}
       </p>
       <dl class="detail-meta">
-        <dt>포장타입</dt><dd>${LABEL.storage[res.storage_type] || res.storage_type}</dd>
-        <dt>원산지</dt><dd>${res.origin}</dd>
+        <dt>포장타입</dt><dd>${escapeHtml(LABEL.storage[res.storage_type] || res.storage_type)}</dd>
+        <dt>원산지</dt><dd>${escapeHtml(res.origin)}</dd>
         <dt>배송</dt><dd>판매자 직접 배송</dd>
       </dl>
       <div class="qty-box">
@@ -40,7 +40,7 @@ async function loadProduct() {
     </div>`;
 
   // 상품 설명은 판매자가 HTML로 작성 (굵게, 이미지 등)
-  document.getElementById('description').innerHTML = res.description;
+  document.getElementById('description').innerHTML = sanitizeHtml(res.description);
   document.getElementById('detail-images').innerHTML = (res.detail_images || []).map((src) => imgTag(src, '상세 이미지')).join('');
 
   const updateQty = (d) => {
@@ -75,8 +75,8 @@ async function loadReviews() {
   list.innerHTML = res.reviews.length ? res.reviews.map((r) => `
     <li class="review">
       <p class="review-head"><span class="stars">${'★'.repeat(r.rating)}${'☆'.repeat(5 - r.rating)}</span>
-        ${r.writer} · ${r.created_at}</p>
-      <p>${r.content}</p>
+        ${escapeHtml(r.writer)} · ${escapeHtml(r.created_at)}</p>
+      <p>${escapeHtml(r.content)}</p>
       <div class="review-imgs">${(r.images || []).map((src) => imgTag(src, '후기 사진')).join('')}</div>
     </li>`).join('') : '<li class="empty">아직 후기가 없습니다.</li>';
   // 후기 10개씩, 작성 시간순 (정렬은 서버 고정)
@@ -96,12 +96,12 @@ async function loadInquiries() {
     <li class="inquiry-item">
       <button type="button" class="inquiry-q" ${locked ? 'disabled' : ''}>
         <span class="badge">${i.is_answered ? '답변완료' : '답변대기'}</span>
-        ${i.is_secret ? '🔒 ' : ''}${i.title}
-        <span class="hint">${i.writer} · ${i.created_at.slice(0, 10)}</span>
+        ${i.is_secret ? '🔒 ' : ''}${escapeHtml(i.title)}
+        <span class="hint">${escapeHtml(i.writer)} · ${escapeHtml(String(i.created_at ?? '').slice(0, 10))}</span>
       </button>
       <div class="inquiry-a" hidden>
-        ${locked ? '' : `<p class="pre-wrap">${i.content}</p>`}
-        ${i.answer ? `<div class="answer"><b>판매자 답변</b><div class="pre-wrap">${i.answer}</div></div>` : ''}
+        ${locked ? '' : `<p class="pre-wrap">${escapeHtml(i.content)}</p>`}
+        ${i.answer ? `<div class="answer"><b>판매자 답변</b><div class="pre-wrap">${escapeHtml(i.answer)}</div></div>` : ''}
       </div>
       ${locked ? '<p class="hint">비밀글입니다. 작성자만 내용을 볼 수 있습니다.</p>' : ''}
     </li>`;

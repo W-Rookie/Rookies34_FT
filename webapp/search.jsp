@@ -8,7 +8,7 @@
 <body>
   <%@ include file="WEB-INF/jsp/common/header.jsp" %>
   <main class="container">
-    <h2 class="page-title">'<span id="keyword-text">${param.keyword}</span>'에 대한 검색 결과</h2>
+    <h2 class="page-title">'<span id="keyword-text"></span>'에 대한 검색 결과</h2>
     <div class="list-toolbar"><span id="total"></span><select id="sort">
         <option value="RECOMMEND">추천순</option><option value="NEW">신상품순</option>
         <option value="PRICE_ASC">낮은 가격순</option><option value="PRICE_DESC">높은 가격순</option>

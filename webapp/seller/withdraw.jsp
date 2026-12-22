@@ -5,6 +5,12 @@
 
 <!-- seller-ui-build: SELLER-CLEAN-20261221-R8 -->
 
+<%-- 비밀번호 재인증 화면 (../js/reauth.js) --%>
+<div id="reauthBox"></div>
+
+<%-- 재인증 성공 전까지 숨김 --%>
+<div id="reauthContent" hidden>
+
 <%-- =====================================
      1. 출금 가능액 조회
      GET /api/seller/withdrawals (S-09)
@@ -94,6 +100,8 @@
 </div>
 
 
+</div>
+
 <%-- =====================================
      4. 실제 출금 내역 API 연동
 
@@ -102,6 +110,7 @@
      기존 S-08 출금 신청 UI 및 호출 제거
 ===================================== --%>
 
-<script src="resources/js/seller/withdraw.js?v=20261221-R8"></script>
+<script src="../js/reauth.js?v=reauth-2"></script>
+<script src="resources/js/seller/withdraw.js?v=reauth-2"></script>
 
 <%@ include file="include/footer.jsp" %>

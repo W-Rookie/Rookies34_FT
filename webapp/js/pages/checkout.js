@@ -58,7 +58,7 @@ async function load() {
   data = res;
 
   document.getElementById('order-items').innerHTML = res.items.map((i) => `
-    <li>${i.name} <span>${Number(i.quantity)}개</span>
+    <li>${escapeHtml(i.name)} <span>${Number(i.quantity)}개</span>
       <b>${won(salePrice(i.price, i.discount_rate) * i.quantity)}</b></li>`).join('');
 
   document.getElementById('address-list').innerHTML = res.addresses.length
@@ -66,7 +66,7 @@ async function load() {
       <label class="address-item">
         <input type="radio" name="address_id" value="${Number(a.address_id)}" ${a.is_default ? 'checked' : ''}>
         ${a.is_default ? '<span class="badge">기본배송지</span>' : ''}
-        [${a.zipcode}] ${a.address} ${a.address_detail}
+        [${escapeHtml(a.zipcode)}] ${escapeHtml(a.address)} ${escapeHtml(a.address_detail)}
       </label>`).join('')
     : '<p class="empty">등록된 배송지가 없습니다. <a href="mypage-addresses.jsp">배송지 추가</a></p>';
 
@@ -76,7 +76,7 @@ async function load() {
   document.getElementById('coupon').innerHTML = '<option value="">쿠폰 선택 안 함</option>' + res.coupons.map((c) => {
     const usable = res.expected_amount >= (c.min_order_amount || 0);
     const value = c.discount_type === 'AMOUNT' ? won(c.discount_value) : `${c.discount_value}%`;
-    return `<option value="${Number(c.coupon_id)}" ${usable ? '' : 'disabled'}>${c.coupon_name} (${value}, ~${c.valid_to})${usable ? '' : ' - 최소주문금액 미달'}</option>`;
+    return `<option value="${Number(c.coupon_id)}" ${usable ? '' : 'disabled'}>${escapeHtml(c.coupon_name)} (${escapeHtml(value)}, ~${escapeHtml(c.valid_to)})${usable ? '' : ' - 최소주문금액 미달'}</option>`;
   }).join('');
 
   document.getElementById('my-points').textContent = won(res.points);

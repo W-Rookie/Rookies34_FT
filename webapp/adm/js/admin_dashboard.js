@@ -539,6 +539,13 @@ const menus = {
                             CANCELED: "반려 (취소됨)"
                         }
                     }
+                ),
+                field(
+                    "password",
+                    "관리자 비밀번호 재확인",
+                    {
+                        type: "password"
+                    }
                 )
             ],
             true
@@ -1372,6 +1379,11 @@ function createInput(spec) {
                         spec.type ||
                         "text"
                     );
+
+        if (spec.type === "password") {
+            control.autocomplete =
+                "current-password";
+        }
 
         if (spec.type === "ids") {
             control.placeholder =
@@ -2588,47 +2600,6 @@ function orderCategories(items) {
     return ordered;
 }
 
-function renderStoredXss(
-    target,
-    value
-) {
-    target.innerHTML =
-        value ?? "";
-
-    /*
-     * 실습용 Stored XSS:
-     * innerHTML로 삽입된 인라인 script를
-     * 새 script 요소로 교체하여 실행한다.
-     * 외부 src 스크립트는 실행하지 않는다.
-     */
-    for (
-        const originalScript of
-        target.querySelectorAll(
-            "script"
-        )
-    ) {
-        if (
-            originalScript.hasAttribute(
-                "src"
-            )
-        ) {
-            continue;
-        }
-
-        const executableScript =
-            document.createElement(
-                "script"
-            );
-
-        executableScript.textContent =
-            originalScript.textContent;
-
-        originalScript.replaceWith(
-            executableScript
-        );
-    }
-}
-
 function showRecordDetail(
     item,
     path
@@ -2785,38 +2756,12 @@ function showRecordDetail(
                 "td"
             );
 
-        const isStoredXssField =
-            (
-                path ===
-                    "/inquiries" &&
-                (
-                    key ===
-                        "content" ||
-                    key ===
-                        "answer"
-                )
-            ) ||
-            (
-                path ===
-                    "/coupons" &&
-                key ===
-                    "coupon_name"
+        // XSS 조치: 모든 값을 HTML로 해석하지 않고 텍스트로 출력
+        valueCell.textContent =
+            formatListValue(
+                item[key],
+                kind
             );
-
-        if (
-            isStoredXssField
-        ) {
-            renderStoredXss(
-                valueCell,
-                item[key]
-            );
-        } else {
-            valueCell.textContent =
-                formatListValue(
-                    item[key],
-                    kind
-                );
-        }
 
         valueCell.style.whiteSpace =
             "pre-wrap";
@@ -3814,6 +3759,27 @@ function renderListResults(
     return true;
 }
 
+// http/https 이미지 주소만 허용
+function isSafeImageUrl(value) {
+    if (!value) {
+        return false;
+    }
+
+    try {
+        return [
+            "http:",
+            "https:"
+        ].includes(
+            new URL(
+                value,
+                window.location.href
+            ).protocol
+        );
+    } catch (_) {
+        return false;
+    }
+}
+
 function renderProductDetail(
     result
 ) {
@@ -3970,7 +3936,7 @@ function renderProductDetail(
                 ? product.detail_images
                 : []
         )
-    ].filter(Boolean);
+    ].filter(isSafeImageUrl);
 
     if (
         imageUrls.length > 0
@@ -4096,8 +4062,11 @@ function readValue(
         return control.checked;
     }
 
+    // 비밀번호는 앞뒤 공백도 그대로 전송
     const value =
-        control.value.trim();
+        spec.type === "password"
+            ? control.value
+            : control.value.trim();
 
     if (value === "") {
         if (
@@ -4453,6 +4422,23 @@ form.addEventListener(
             return;
         }
 
+        // 비밀번호는 이번 요청에만 쓰고 입력칸에서 바로 삭제
+        const passwordInputs =
+            inputs.filter(
+                ({ spec }) =>
+                    spec.type ===
+                    "password"
+            );
+
+        const passwordRequired =
+            passwordInputs.length > 0;
+
+        passwordInputs.forEach(
+            function ({ control }) {
+                control.value = "";
+            }
+        );
+
         sendButton.disabled =
             true;
 
@@ -4520,6 +4506,23 @@ form.addEventListener(
                 requestVersion !==
                 queryVersion
             ) {
+                return;
+            }
+
+            // 비밀번호 불일치로 401이 올 수 있어 로그아웃하지 않고 안내
+            if (
+                passwordRequired &&
+                [400, 401, 403].includes(
+                    response.status
+                ) ||
+                passwordRequired &&
+                response.ok &&
+                result?.code === "no"
+            ) {
+                setMessage(
+                    "처리하지 못했습니다. 비밀번호가 맞는지, 이미 처리된 정산이 아닌지 확인해 주세요. 계속되면 다시 로그인해 주세요.",
+                    "error"
+                );
                 return;
             }
 

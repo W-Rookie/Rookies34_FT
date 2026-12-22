@@ -72,7 +72,7 @@
       <input
         type="text"
         name="keyword"
-        value="${param.keyword}"
+        value=""
         maxlength="50"
         placeholder="검색어를 입력해 주세요"
         required>

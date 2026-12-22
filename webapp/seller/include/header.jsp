@@ -64,7 +64,7 @@
        - 판매자 아이디 표시
        - 로그아웃 버튼 연결
   ===================================== -->
-  <script src="resources/js/seller/layout.js?v=lab-layout-1"></script>
+  <script src="resources/js/seller/layout.js?v=xss-fix-1"></script>
 
 </head>
 

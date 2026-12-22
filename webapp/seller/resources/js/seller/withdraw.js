@@ -557,12 +557,47 @@
   }
 
   // =====================================
-  // 8. 최초 출금 내역 조회
+  // 8. 비밀번호 재확인 화면 표시 (성공 시 출금 내역 조회)
   //
   // 기존 S-08 출금 신청 로직 제거
   // S-09 출금 내역 조회만 수행
   // =====================================
 
-  loadWithdrawals(1);
+  Reauth.create({
+    area: "seller",
+    box: $("reauthBox"),
+    content: $("reauthContent"),
+    description: "출금 정보를 보호하기 위해 현재 비밀번호를 다시 확인합니다.",
+    getLoginToken: api.getToken,
+    onUnauthorized: function () {
+      api.clearSession();
+      alert("로그인이 필요합니다.");
+      location.replace(api.LOGIN_URL);
+    },
+    verify: async function (password) {
+      // 출금 API에는 비밀번호 검증이 없어 판매자 정보 API로 비밀번호만 확인
+      // (응답의 판매자 정보는 사용하지 않음)
+      try {
+        const data = await api.post(
+          "/seller/profile",
+          { password: password },
+          { skipAuthRedirect: true }
+        );
+        return !!data && data.code === "ok";
+      } catch (err) {
+        const status = err && err.status;
+        if (!status || status >= 500 || status === 404 || status === 405) {
+          throw err;
+        }
+        return false;
+      }
+    },
+    onSuccess: function () {
+      loadWithdrawals(1);
+    },
+    onCancel: function () {
+      location.href = "orders.jsp";
+    }
+  }).show();
 
 })();

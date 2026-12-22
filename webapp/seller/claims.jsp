@@ -86,6 +86,6 @@
      GET   /api/seller/claims
      PATCH /api/seller/claims/{claimId}
 ===================================== -->
-<script src="resources/js/seller/claims.js?v=lab-claims-1"></script>
+<script src="resources/js/seller/claims.js?v=xss-fix-1"></script>
 
 <%@ include file="include/footer.jsp" %>

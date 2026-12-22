@@ -11,10 +11,10 @@ async function load() {
   if (res.code !== 'ok') return;
   addresses = res.addresses;
   document.getElementById('address-list').innerHTML = addresses.length ? addresses.map((a) => `
-    <li class="address-card" data-id="${a.address_id}">
+    <li class="address-card" data-id="${escapeHtml(a.address_id)}">
       ${a.is_default ? '<span class="badge">기본배송지</span>' : ''}
-      <p><b>${a.recipient_name}</b> · ${a.recipient_phone}</p>
-      <p>[${a.zipcode}] ${a.address} ${a.address_detail || ''}</p>
+      <p><b>${escapeHtml(a.recipient_name)}</b> · ${escapeHtml(a.recipient_phone)}</p>
+      <p>[${escapeHtml(a.zipcode)}] ${escapeHtml(a.address)} ${escapeHtml(a.address_detail || '')}</p>
       <div class="card-actions">
         <button type="button" class="link-btn" data-act="edit">수정</button>
         <button type="button" class="link-btn" data-act="delete">삭제</button>

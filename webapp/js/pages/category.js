@@ -11,6 +11,6 @@
     console.error(e);
   }
   document.getElementById('category-list').innerHTML = list
-    .map((c) => `<a class="category-item" href="list.jsp?type=CATEGORY&category_id=${c.id}">${c.name}</a>`)
+    .map((c) => `<a class="category-item" href="list.jsp?type=CATEGORY&category_id=${encodeURIComponent(c.id)}">${escapeHtml(c.name)}</a>`)
     .join('');
 })();
