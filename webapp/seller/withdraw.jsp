@@ -3,16 +3,16 @@
 
 <h2>출금</h2>
 
-<!-- seller-ui-build: SELLER-CLEAN-20261210-R6 -->
+<!-- seller-ui-build: SELLER-CLEAN-20261221-R8 -->
 
 <%-- =====================================
-     1. S-08 출금 신청
-     POST /api/seller/withdrawals
+     1. 출금 가능액 조회
+     GET /api/seller/withdrawals (S-09)
 ===================================== --%>
 
 <section class="panel">
 
-  <h3>출금 신청</h3>
+  <h3>출금 가능액</h3>
 
   <!-- 출금 가능액 조회 결과 -->
   <p>
@@ -20,25 +20,10 @@
     <strong id="availableAmount">-</strong>
   </p>
 
-  <!-- 출금 금액 입력 폼 -->
-  <form id="withdrawForm" novalidate>
-
-    <label for="amount">출금 금액(원)</label>
-
-    <input
-      type="text"
-      id="amount"
-      name="amount"
-      placeholder="출금 금액 입력"
-      required>
-
-    <button
-      type="submit"
-      id="withdrawBtn">
-      출금 신청
-    </button>
-
-  </form>
+  <!-- 정산 처리 안내 -->
+  <p>
+    정산은 관리자가 정산 예정액을 확인한 후 확정합니다.
+  </p>
 
   <!-- 정산 계좌 수정 이동 -->
   <p>
@@ -50,7 +35,7 @@
 
 
 <%-- =====================================
-     2. S-09 출금 내역
+     2. S-09 출금 내역 조회
      GET /api/seller/withdrawals?page=N
 
      - 전체 출금 내역 조회
@@ -75,7 +60,7 @@
 
     <thead>
       <tr>
-        <th>신청 ID</th>
+        <th>출금 ID</th>
         <th>신청일</th>
         <th>금액</th>
         <th>처리 상태</th>
@@ -110,12 +95,13 @@
 
 
 <%-- =====================================
-     4. 실제 출금 관리 API 연동
+     4. 실제 출금 내역 API 연동
 
-     S-08 출금 신청
      S-09 출금 내역 조회
+
+     기존 S-08 출금 신청 UI 및 호출 제거
 ===================================== --%>
 
-<script src="resources/js/seller/withdraw.js?v=lab-withdraw-minimal-3"></script>
+<script src="resources/js/seller/withdraw.js?v=20261221-R8"></script>
 
 <%@ include file="include/footer.jsp" %>

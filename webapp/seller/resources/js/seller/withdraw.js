@@ -1,14 +1,15 @@
 /**
- * withdraw.js - 판매자 출금 신청 및 내역 (S-08, S-09)
+ * withdraw.js - 판매자 출금 내역 조회 (S-09)
  *
- * POST /api/seller/withdrawals { amount }
- * GET  /api/seller/withdrawals?page=N
+ * GET /api/seller/withdrawals?page=N
  *
  * 실제 API 연동 / 더미데이터 미사용
  *
+ * - 판매자 직접 출금 신청 기능 제거
+ * - 기존 출금 가능액 조회 유지
  * - 전체 출금 내역 조회
- * - 페이지당 10건 출력
  * - 신청일 최신순 정렬
+ * - 페이지당 10건 출력
  * - requested_at / created_at 지원
  * - 페이지 버튼: « ‹ 1 2 3 4 5 › »
  */
@@ -21,6 +22,9 @@
   const PAGE_SIZE = 10;
   const MAX_FETCH_PAGES = 100;
 
+  // 기존 S-09 API 연동 경로
+  const API_PATH = "/seller/withdrawals";
+
   const STATUS_LABEL = {
     REQUESTED: "신청",
     APPROVED: "승인",
@@ -30,9 +34,6 @@
   let currentPage = 1;
   let allWithdrawals = [];
   let loadSequence = 0;
-  let submitting = false;
-
-  $("withdrawForm").noValidate = true;
 
   // =====================================
   // 1. 공통 출력 함수
@@ -120,12 +121,12 @@
   }
 
   // =====================================
-  // 2. 실제 출금 내역 API 조회
+  // 2. 실제 출금 내역 API 조회 (S-09)
   // =====================================
 
   async function fetchWithdrawals(page) {
     const data = await api.get(
-      "/seller/withdrawals",
+      API_PATH,
       {
         page: page
       }
@@ -169,7 +170,7 @@
         return null;
       }
 
-      // 출금 가능액 저장
+      // 기존 출금 가능액 응답 저장
       if (
         availableAmount === null &&
         data.available_amount !== undefined &&
@@ -242,9 +243,8 @@
           return dateB > dateA ? 1 : -1;
         }
 
-        // 신청일이 동일하거나
-        // 두 데이터 모두 신청일이 없는 경우
-        // 출금 신청 ID 내림차순
+        // 신청일이 동일한 경우
+        // 출금 ID 내림차순
         return (
           Number(b.withdrawal_id) -
           Number(a.withdrawal_id)
@@ -447,12 +447,12 @@
         "tr"
       );
 
-      // 출금 신청 ID
+      // 출금 ID
       tr.appendChild(
         td(w.withdrawal_id)
       );
 
-      // 출금 신청일
+      // 신청일
       tr.appendChild(
         td(
           formatDate(
@@ -461,7 +461,7 @@
         )
       );
 
-      // 출금 신청 금액
+      // 출금 금액
       tr.appendChild(
         td(
           won(w.amount)
@@ -515,7 +515,7 @@
       $("totalCount").textContent =
         String(allWithdrawals.length);
 
-      // 출금 가능액 표시
+      // 기존 출금 가능액 표시
       $("availableAmount").textContent =
         won(data.available_amount);
 
@@ -557,110 +557,10 @@
   }
 
   // =====================================
-  // 8. 출금 신청 (S-08)
-  // =====================================
-
-  $("withdrawForm").addEventListener(
-    "submit",
-    async function (e) {
-      e.preventDefault();
-
-      // 중복 출금 신청 방지
-      if (submitting) {
-        return;
-      }
-
-      const raw =
-        $("amount").value.trim();
-
-      // 입력값 누락 확인
-      if (!raw) {
-        alert(
-          "출금 금액을 입력해 주세요."
-        );
-        return;
-      }
-
-      const parsedAmount = Number(raw);
-
-      const amount =
-        Number.isFinite(parsedAmount)
-          ? parsedAmount
-          : raw;
-
-      // 신청 확인창
-      if (
-        !confirm(
-          raw +
-          "원을 출금 신청하시겠습니까?"
-        )
-      ) {
-        return;
-      }
-
-      submitting = true;
-
-      $("withdrawBtn").disabled = true;
-
-      try {
-        // 실제 출금 신청 API
-        const result = await api.post(
-          "/seller/withdrawals",
-          {
-            amount: amount
-          }
-        );
-
-        if (
-          !result ||
-          result.code !== "ok"
-        ) {
-          throw new Error(
-            "출금 신청 API 응답 오류"
-          );
-        }
-
-        alert(
-          "출금 신청이 완료되었습니다.\n" +
-          "관리자 승인 후 처리됩니다."
-        );
-
-        // 입력값 초기화
-        $("amount").value = "";
-
-        // 페이지 초기화
-        currentPage = 1;
-
-        // 최신 출금 내역 다시 조회
-        await loadWithdrawals(1);
-
-      } catch (err) {
-        if (
-          err &&
-          err.message !== "UNAUTHORIZED"
-        ) {
-          console.error(
-            "출금 신청 실패:",
-            err
-          );
-
-          alert(
-            "출금 신청에 실패했습니다.\n" +
-            "출금 가능액 초과, 계좌 미등록 또는 " +
-            "서버 오류일 수 있습니다."
-          );
-        }
-
-      } finally {
-        submitting = false;
-
-        $("withdrawBtn").disabled = false;
-      }
-    }
-  );
-
-  // =====================================
-  // 9. 최초 출금 내역 조회
+  // 8. 최초 출금 내역 조회
+  //
+  // 기존 S-08 출금 신청 로직 제거
+  // S-09 출금 내역 조회만 수행
   // =====================================
 
   loadWithdrawals(1);
