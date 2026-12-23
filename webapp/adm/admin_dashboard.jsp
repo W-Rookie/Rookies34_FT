@@ -17,7 +17,7 @@
             try {
                 token = sessionStorage.getItem("accessToken");
             } catch (_) {
-                // 저장소에 접근할 수 없으면 로그인 상태로 간주하지 않는다.
+                token = null;
             }
 
             if (!token || !token.trim()) {
