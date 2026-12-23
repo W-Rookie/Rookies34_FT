@@ -7,6 +7,27 @@
     <title>관리자 대시보드</title>
 
     <link rel="stylesheet" href="css/admin_dashboard.css">
+    <style>
+        html:not(.admin-authenticated) body { visibility: hidden; }
+    </style>
+    <script>
+        (function () {
+            let token = null;
+
+            try {
+                token = sessionStorage.getItem("accessToken");
+            } catch (_) {
+                // 저장소에 접근할 수 없으면 로그인 상태로 간주하지 않는다.
+            }
+
+            if (!token || !token.trim()) {
+                window.location.replace("admin_login.jsp");
+                return;
+            }
+
+            document.documentElement.classList.add("admin-authenticated");
+        })();
+    </script>
     <script src="js/admin_dashboard.js?v=20261222-R12-password" defer></script>
 </head>
 <body class="admin-dashboard">
