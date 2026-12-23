@@ -1,10 +1,7 @@
-// 마이컬리 > 회원 정보 관리 — 정보 수정 / 비밀번호 변경
-// 기존 정보 조회: POST /api/me (비밀번호 재확인 포함, 12/22 백엔드 변경)
 requireLogin();
 const infoForm = document.getElementById('info-form');
 const pwForm = document.getElementById('pw-form');
 
-// 서버가 비밀번호를 확인해 준 경우에만 회원 정보를 받아 표시
 async function load(password) {
   const res = await api.getProfile(password);
   if (res.code !== 'ok') return false;
@@ -20,7 +17,7 @@ infoForm.onsubmit = async (e) => {
   const v = (k) => infoForm.elements[k].value.trim();
   if (!v('current_password')) return alert('현재 비밀번호를 입력해 주세요.');
   const res = await api.updateMe({
-    current_password: infoForm.elements.current_password.value, // 정보 수정 전 본인 재확인
+    current_password: infoForm.elements.current_password.value, 
     name: v('name'),
     email: v('email'),
     phone: v('phone').replace(/\D/g, ''),

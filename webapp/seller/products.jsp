@@ -11,9 +11,6 @@
 
 <%-- S-11 내 상품 목록 조회: GET /api/seller/products?status=&page= --%>
 
-<!-- =====================================
-     1. 상품 상태별 필터
-===================================== -->
 <form id="productFilterForm" class="filter">
 
   <label for="productStatus">상품 상태</label>
@@ -30,9 +27,6 @@
 
 </form>
 
-<!-- =====================================
-     2. 상품 조회 결과
-===================================== -->
 <div class="list-meta">
   <p>
     현재 페이지
@@ -41,9 +35,6 @@
   </p>
 </div>
 
-<!-- =====================================
-     3. 상품 목록 테이블
-===================================== -->
 <div class="table-scroll">
 
   <table class="list" id="productTable">
@@ -69,18 +60,12 @@
 
 </div>
 
-<!-- =====================================
-     4. 페이지 이동
-===================================== -->
 <div
   id="productPager"
   class="pager"
   aria-label="상품 목록 페이지">
 </div>
 
-<!-- =====================================
-     5. 실제 상품 목록 API 연동
-===================================== -->
 <script src="resources/js/seller/products.js?v=xss-fix-1"></script>
 
 <%@ include file="include/footer.jsp" %>

@@ -18,7 +18,7 @@
       <a href="#" id="logout-btn">로그아웃</a>
     </span>
 
-    <!-- ===== 고객센터 드롭다운 ===== -->
+    <!-- 고객센터 드롭다운 -->
     <div class="customer-service-menu">
 
       <!-- 고객센터 메인 메뉴 -->
@@ -57,7 +57,7 @@
 
   </div>
 
-  <!-- ===== 로고 / 검색 / 장바구니 ===== -->
+  <!-- 로고 / 검색 / 장바구니 -->
   <div class="header-main container">
 
     <a href="index.jsp" class="logo">
@@ -98,7 +98,7 @@
 
   </div>
 
-  <!-- ===== 메인 카테고리 메뉴 ===== -->
+  <!-- 메인 카테고리 메뉴 -->
   <nav class="header-nav container">
 
     <a href="category.jsp">

@@ -1,16 +1,3 @@
-/**
- * revenue.js - 판매자 수익금 내역 조회 (S-07)
- *
- * GET /api/seller/revenues?status&date_from&date_to&page
- *
- * - 정산 예정액 조회
- * - 정산 처리 상태 표시
- * - 전체 수익금 데이터 날짜 최신순 정렬
- * - 페이지당 10건 출력
- * - 기존 실습 환경 유지
- * - 실제 API 사용 / 더미데이터 사용하지 않음
- */
-
 (function () {
   "use strict";
 
@@ -19,7 +6,6 @@
   const PAGE_SIZE = 10;
   const MAX_FETCH_PAGES = 100;
 
-  // 기존 S-07 API 연동 경로
   const API_PATH = "/seller/revenues";
 
   const STATUS_LABEL = {
@@ -56,7 +42,6 @@
   function td(value) {
     const cell = document.createElement("td");
 
-    // 기존 출력 방식 유지
     cell.textContent =
       value === null || value === undefined
         ? "-"
@@ -103,7 +88,6 @@
 
   // =====================================
   // 3. 페이지네이션
-  // « ‹ 1 2 3 4 5 › »
   // =====================================
 
   function renderPager() {
@@ -119,7 +103,6 @@
       return;
     }
 
-    // 현재 페이지 중심으로 최대 5개 표시
     const start = Math.max(
       1,
       Math.min(
@@ -180,7 +163,6 @@
     const isLast =
       currentPage === totalPages;
 
-    // 처음 페이지
     add(
       "«",
       1,
@@ -190,7 +172,6 @@
       "첫 페이지"
     );
 
-    // 이전 페이지
     add(
       "‹",
       currentPage - 1,
@@ -200,7 +181,6 @@
       "이전 페이지"
     );
 
-    // 페이지 번호 최대 5개
     for (
       let page = start;
       page <= end;
@@ -216,7 +196,6 @@
       );
     }
 
-    // 다음 페이지
     add(
       "›",
       currentPage + 1,
@@ -226,7 +205,6 @@
       "다음 페이지"
     );
 
-    // 마지막 페이지
     add(
       "»",
       totalPages,
@@ -265,7 +243,6 @@
       start + PAGE_SIZE
     );
 
-    // 현재 페이지 조회 건수
     $("totalCount").innerHTML =
       String(list.length);
 
@@ -282,37 +259,30 @@
         const tr =
           document.createElement("tr");
 
-        // 정산 취소 상태 스타일
         if (r.status === "CANCELED") {
           tr.className = "canceled";
         }
 
-        // 주문일
         tr.appendChild(
           td(r.created_at)
         );
 
-        // 주문상품 ID
         tr.appendChild(
           td(r.order_item_id)
         );
 
-        // 주문금액
         tr.appendChild(
           td(won(r.order_amount))
         );
 
-        // 수수료
         tr.appendChild(
           td(won(r.commission))
         );
 
-        // 정산액
         tr.appendChild(
           td(won(r.settlement_amount))
         );
 
-        // 정산 상태
         tr.appendChild(
           td(
             STATUS_LABEL[r.status] ||
@@ -350,10 +320,6 @@
 
     try {
 
-      // =====================================
-      // ① 전체 서버 페이지 조회
-      // =====================================
-
       for (
         let page = 1;
         page <= MAX_FETCH_PAGES;
@@ -367,22 +333,17 @@
           }
         );
 
-        // 이전 검색 결과 무시
         if (sequence !== requestSequence) {
           return;
         }
 
         const list = checkResponse(data);
-
-        // 정산 예정액 응답 보관
         if (page === 1) {
           firstPageData = data;
         }
 
-        // 전체 배열에 수익금 내역 추가
         all.push(...list);
 
-        // 10건 미만이면 마지막 페이지
         if (list.length < PAGE_SIZE) {
           finished = true;
           break;
@@ -396,10 +357,6 @@
         );
       }
 
-      // =====================================
-      // ② 전체 수익금 날짜 최신순 정렬
-      // =====================================
-
       all.sort(function (a, b) {
 
         const aDate = String(
@@ -410,7 +367,6 @@
           b.created_at || ""
         ).replace("T", " ");
 
-        // 최신순 정렬
         const dateOrder =
           bDate.localeCompare(aDate);
 
@@ -418,22 +374,13 @@
           return dateOrder;
         }
 
-        // 동일 일시일 경우 주문상품 ID 내림차순
         return (
           Number(b.order_item_id || 0) -
           Number(a.order_item_id || 0)
         );
       });
 
-      // =====================================
-      // ③ 정렬된 전체 데이터 저장
-      // =====================================
-
       revenues = all;
-
-      // =====================================
-      // ④ 정산 예정액 출력
-      // =====================================
 
       const expected =
         firstPageData?.expected_settlement;
@@ -455,10 +402,6 @@
             ? amount.toLocaleString("ko-KR")
             : "-";
       }
-
-      // =====================================
-      // ⑤ 정렬된 데이터의 첫 페이지 출력
-      // =====================================
 
       renderPage(1);
 
@@ -499,7 +442,6 @@
     function (e) {
       e.preventDefault();
 
-      // 기존 검색 조건 처리 방식 유지
       appliedFilters = readFilters();
 
       currentPage = 1;

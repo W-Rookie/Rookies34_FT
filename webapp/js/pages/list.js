@@ -1,4 +1,3 @@
-// 상품 목록 — list.jsp?type=BEST|NEW|SALE|BENEFIT  /  ?type=CATEGORY&category_id=907
 const listType = (qs('type') || 'BEST').toUpperCase();
 const categoryId = qs('category_id');
 let page = 1;

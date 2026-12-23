@@ -1,12 +1,6 @@
-/**
- * S-11/S-12 조회 API가 아직 없는 동안 사용하는 프론트 전용 샘플 데이터.
- * 서버 데이터가 아니며, 브라우저 localStorage에만 변경 내용이 저장된다.
- * 백엔드가 준비되면 USE_MOCK_LISTS = false로 전환하고, 응답 스키마를 확정한다.
- * 기존 S-02/S-06 등 실제 API 호출은 별도로 유지한다.
- */
 const sellerMock = (function () {
   const USE_MOCK_LISTS = true;
-  const PAGE_SIZE = 10; // 임시 구현: 백엔드 페이지 크기 확정 시 조정
+  const PAGE_SIZE = 10; 
   const STORAGE_PREFIX = "kurly_seller_sample_s11_s12_v2_";
   const STATUS_VALUES = ["PENDING", "APPROVED", "REJECTED", "HIDDEN"];
   const PRODUCT_NAMES = [

@@ -1,4 +1,3 @@
-// 마이페이지 > 적립금 — 잔액 + 내역 (컬리캐시 삭제 11/30, type은 POINT 고정)
 requireLogin();
 const type = 'POINT';
 let page = 1;

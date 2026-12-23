@@ -1,16 +1,3 @@
-/**
- * products.js - 판매자 상품 목록 조회 (S-11)
- *
- * GET    /api/seller/products?status=&page=
- * DELETE /api/seller/products/{productId}
- *
- * 취약점 진단 실습용
- * - 동적 값은 textContent로 출력 (XSS 조치)
- * - 삭제 API 경로의 상품 ID URL 인코딩 미적용
- * - 실제 API 사용
- * - 페이지당 20건
- */
-
 (function () {
   "use strict";
 
@@ -40,7 +27,6 @@
   function td(value) {
     const cell = document.createElement("td");
 
-    // XSS 조치: HTML로 해석하지 않고 텍스트로 출력
     cell.textContent =
       value === null || value === undefined
         ? "-"
@@ -85,7 +71,6 @@
 
   // =====================================
   // 3. 페이지네이션
-  // « ‹ 1 2 3 4 5 › »
   // =====================================
 
   function renderPager() {
@@ -149,7 +134,6 @@
       lastPage !== null &&
       currentPage >= lastPage;
 
-    // 처음 페이지
     add(
       "«",
       1,
@@ -159,7 +143,6 @@
       "첫 페이지"
     );
 
-    // 이전 페이지
     add(
       "‹",
       currentPage - 1,
@@ -169,7 +152,6 @@
       "이전 페이지"
     );
 
-    // 페이지 번호 최대 5개
     for (let p = start; p <= end; p++) {
       add(
         String(p),
@@ -181,7 +163,6 @@
       );
     }
 
-    // 다음 페이지
     add(
       "›",
       currentPage + 1,
@@ -191,7 +172,6 @@
       "다음 페이지"
     );
 
-    // 마지막 페이지
     add(
       "»",
       lastPage,
@@ -211,13 +191,11 @@
 
   // =====================================
   // 4. 상품 삭제 API
-  // DELETE /api/seller/products/{productId}
   // =====================================
 
   async function deleteProduct(product, button) {
     const id = product.product_id;
 
-    // 삭제 확인은 사용자 조작 실수 방지용 UI
     const confirmed = confirm(
       "상품 '" +
       String(product.name || id) +
@@ -233,7 +211,6 @@
     button.textContent = "삭제 중...";
 
     try {
-      // 상품 ID를 별도 인코딩 없이 전달
       const result = await api.del(
         "/seller/products/" + id
       );
@@ -244,7 +221,6 @@
 
       alert("상품이 삭제되었습니다.");
 
-      // 삭제 후 페이지 정보 초기화
       lastPage = null;
       maxKnownPage = 1;
 
@@ -273,7 +249,6 @@
     const tbody = $("productTbody");
     tbody.replaceChildren();
 
-    // 현재 페이지 상품 개수
     $("productTotalCount").textContent =
       String(products.length);
 
@@ -285,25 +260,13 @@
     products.forEach(function (product) {
       const row = document.createElement("tr");
 
-      // =====================================
-      // 상품 ID
-      // =====================================
-
       row.appendChild(
         td(product.product_id)
       );
 
-      // =====================================
-      // 상품명
-      // =====================================
-
       row.appendChild(
         td(product.name)
       );
-
-      // =====================================
-      // 판매가
-      // =====================================
 
       const price = Number(product.price);
 
@@ -315,17 +278,9 @@
         )
       );
 
-      // =====================================
-      // 재고
-      // =====================================
-
       row.appendChild(
         td(product.stock)
       );
-
-      // =====================================
-      // 상품 상태
-      // =====================================
 
       const stock = Number(product.stock);
 
@@ -333,7 +288,6 @@
         STATUS_LABEL[product.status] ||
         product.status;
 
-      // 승인된 상품의 재고가 0이면 판매 완료
       if (
         product.status === "APPROVED" &&
         product.stock !== null &&
@@ -349,16 +303,10 @@
         td(statusText)
       );
 
-      // =====================================
-      // 관리 버튼 영역
-      // =====================================
-
       const actions = document.createElement("td");
 
-      // ① 상품 수정 버튼
       const link = document.createElement("a");
 
-      // 상품 ID URL 인코딩 적용
       link.href =
         "productForm.jsp?id=" +
         encodeURIComponent(product.product_id);
@@ -367,10 +315,6 @@
       link.className = "text-link";
 
       actions.appendChild(link);
-
-      // =====================================
-      // ② 상품 삭제 버튼
-      // =====================================
 
       const deleteBtn = document.createElement("button");
 
@@ -418,7 +362,6 @@
         return;
       }
 
-      // 마지막 페이지가 비어 있다면 이전 페이지 이동
       if (
         products.length === 0 &&
         currentPage > 1
@@ -430,17 +373,12 @@
         return;
       }
 
-      // 상품 출력
       renderProducts(products);
 
       maxKnownPage = Math.max(
         maxKnownPage,
         currentPage
       );
-
-      // =====================================
-      // 다음 페이지 존재 여부 확인
-      // =====================================
 
       if (products.length < PAGE_SIZE) {
         lastPage = currentPage;
@@ -587,14 +525,12 @@
   // 8. 상태 필터 및 최초 조회
   // =====================================
 
-  // 기존 샘플 버튼 숨김
   const resetMockBtn = $("productResetMock");
 
   if (resetMockBtn) {
     resetMockBtn.hidden = true;
   }
 
-  // 상태 필터
   $("productFilterForm").addEventListener(
     "submit",
     function (e) {
@@ -603,7 +539,6 @@
       appliedStatus =
         $("productStatus").value;
 
-      // 필터 변경 시 페이지 상태 초기화
       maxKnownPage = 1;
       lastPage = null;
 
@@ -611,7 +546,6 @@
     }
   );
 
-  // 최초 조회
   loadProducts(1);
 
 })();

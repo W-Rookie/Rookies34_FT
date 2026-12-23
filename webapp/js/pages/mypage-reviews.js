@@ -1,8 +1,3 @@
-// 마이컬리 > 후기 — 탭 2개 (후기는 작성만 가능, 수정·삭제 없음: U-51·U-52 삭제)
-//   작성 가능한 후기: U-65 GET /api/me/reviews/writable (배송완료 주문 상품 중 아직 안 쓴 것)
-//   작성한 후기:     U-64 GET /api/me/reviews
-// 주문 상세에서 "후기 쓰기"로 오면 mypage-reviews.jsp?order_item_id=1&product=상품명
-// 같은 주문 상품에는 1번만 작성 가능 (다시 구매하면 새 주문 상품으로 다시 작성)
 requireLogin();
 let tab = 'writable';
 let page = 1;
@@ -40,7 +35,7 @@ function load() {
   return tab === 'writable' ? loadWritable() : loadWritten();
 }
 
-// 작성 폼 열기
+
 function openWrite(orderItemId, productName) {
   form.reset();
   form.elements.order_item_id.value = orderItemId;
@@ -69,13 +64,13 @@ form.onsubmit = async (e) => {
   const res = await api.createReview(fd);
   if (!assertOk(res, '후기를 저장하지 못했습니다. 이미 후기를 작성한 상품일 수 있습니다.')) return;
   alert('후기가 등록되었습니다. 등록한 후기는 수정·삭제할 수 없습니다.');
-  history.replaceState(null, '', 'mypage-reviews.jsp'); // 주소의 order_item_id 제거
+  history.replaceState(null, '', 'mypage-reviews.jsp'); 
   load();
 };
 
 renderTabs(document.getElementById('review-tabs'), { writable: '작성 가능한 후기', written: '작성한 후기' }, tab, (v) => { tab = v; page = 1; load(); });
 
 load().then(() => {
-  // 주문 상세에서 바로 넘어온 경우 작성 폼 자동으로 열기
+  
   if (qs('order_item_id')) openWrite(qs('order_item_id'), qs('product') || '');
 });

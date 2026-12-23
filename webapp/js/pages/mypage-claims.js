@@ -1,4 +1,3 @@
-// 마이컬리 > 취소·반품·교환 내역
 requireLogin();
 let page = 1;
 

@@ -1,34 +1,3 @@
-
-/**
- * api.js - 판매자 페이지 공통 API 처리
- *
- * 인증: Authorization: Bearer {token}
- *
- * 일반 응답:
- * { code: "ok" | "no", ... }
- *
- * 로그인 응답:
- * { code: "seller" | "user", token }
- *
- * 취약점 진단 실습용
- *
- * [유지하는 필수 기능]
- * - 로그인 세션 저장 및 삭제
- * - JWT 토큰 전달
- * - API 요청 및 응답 처리
- * - JSON 및 multipart/form-data 전송
- * - 401 인증 만료 처리
- * - API 실패 응답 처리
- * - 로그아웃
- *
- * [변경 사항]
- * - 403 권한 오류에 대한 별도 분기 제거
- * - 일반 HTTP 오류 처리로 통합
- *
- * 입력값 형식 및 길이 검사는
- * 기존 api.js에도 적용되어 있지 않음
- */
-
 const api = (function () {
   "use strict";
 
@@ -118,7 +87,6 @@ const api = (function () {
 
       const value = params[key];
 
-      // 비어 있는 선택 필드만 제외
       if (
         value !== undefined &&
         value !== null &&
@@ -174,12 +142,9 @@ const api = (function () {
 
       body = options.formData;
 
-      // FormData의 Content-Type 및 boundary는
-      // 브라우저가 자동 설정
 
     }
 
-    // 일반 JSON 요청
     else if (options.body !== undefined) {
 
       headers["Content-Type"] =
@@ -208,8 +173,6 @@ const api = (function () {
     // 7. 인증 만료 처리
     // =====================================
 
-    // 로그인 등 비인증 요청을 제외하고
-    // 401 응답이면 세션 삭제 후 로그인 이동
     if (
       res.status === 401 &&
       !options.skipAuthRedirect
@@ -243,7 +206,6 @@ const api = (function () {
 
     } catch (e) {
 
-      // JSON 이외의 응답은 문자열로 유지
       data = responseText;
 
     }
@@ -252,8 +214,6 @@ const api = (function () {
     // 9. API 실패 응답 처리
     // =====================================
 
-    // 403에 대한 별도 예외 생성은 제거
-    // 일반 HTTP 실패와 동일한 방식으로 처리
     if (
       !res.ok ||
       (data && data.code === "no")
@@ -280,8 +240,6 @@ const api = (function () {
   // 10. 로그아웃
   // =====================================
 
-  // 별도 로그아웃 API 없이
-  // 로컬 로그인 정보 삭제 후 이동
   async function logout() {
 
     clearSession();
@@ -306,7 +264,6 @@ const api = (function () {
     getLoginId: getLoginId,
     logout: logout,
 
-    // GET
     get: function (path, query, opt) {
 
       return request(
@@ -320,7 +277,6 @@ const api = (function () {
 
     },
 
-    // POST
     post: function (path, body, opt) {
 
       return request(
@@ -334,7 +290,6 @@ const api = (function () {
 
     },
 
-    // PUT
     put: function (path, body, opt) {
 
       return request(
@@ -348,7 +303,6 @@ const api = (function () {
 
     },
 
-    // PATCH
     patch: function (path, body, opt) {
 
       return request(
@@ -362,7 +316,6 @@ const api = (function () {
 
     },
 
-    // DELETE
     del: function (path, body, opt) {
 
       return request(
@@ -376,7 +329,6 @@ const api = (function () {
 
     },
 
-    // multipart/form-data
     upload: function (method, path, formData, opt) {
 
       return request(

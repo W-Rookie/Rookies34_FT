@@ -1,5 +1,3 @@
-// 카테고리 목록 — U-27 GET /api/categories
-// API가 실패하거나 비어 있으면 common.js의 CATEGORIES(기본값) 사용 → 추후 DB 연결
 (async () => {
   let list = CATEGORIES;
   try {

@@ -31,16 +31,10 @@
 
 </form>
 
-<!-- =====================================
-     2. 주문 조회 결과
-===================================== -->
 <p>
   총 <strong id="totalCount">0</strong>건
 </p>
 
-<!-- =====================================
-     3. S-03 주문 목록
-===================================== -->
 <div class="table-scroll">
 
   <table class="list">
@@ -68,20 +62,12 @@
 
 </div>
 
-<!-- =====================================
-     4. 주문 목록 페이지네이션
-     orders.js에서 동적으로 생성
-===================================== -->
 <div
   id="pager"
   class="pager"
   aria-label="주문 목록 페이지">
 </div>
 
-<!-- =====================================
-     5. S-04 배송 정보 입력
-     PATCH /api/seller/order-items/{orderItemId}/shipment
-===================================== -->
 <section id="shipmentBox" class="panel" hidden>
 
   <h3>
@@ -135,10 +121,6 @@
 
 </section>
 
-<!-- =====================================
-     6. S-05 판매자 주문 취소
-     POST /api/seller/order-items/{orderItemId}/cancellation
-===================================== -->
 <section id="cancelBox" class="panel" hidden>
 
   <h3>
@@ -174,15 +156,6 @@
 
 </section>
 
-<!-- =====================================
-     7. 실제 주문 관리 API 연동
-
-     S-03 주문 조회
-     S-04 배송 처리
-     S-05 주문 취소
-
-     실습용 JavaScript
-===================================== -->
 <script src="resources/js/seller/orders.js?v=xss-fix-1"></script>
 
 <%@ include file="include/footer.jsp" %>

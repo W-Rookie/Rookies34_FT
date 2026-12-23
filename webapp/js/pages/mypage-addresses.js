@@ -1,8 +1,6 @@
-// 마이컬리 > 배송지 관리 — 목록 / 추가 / 수정 / 삭제 / 기본배송지
-// [규격서 없음] 목록 조회 GET /api/me/addresses 는 프론트가 가정한 API
 requireLogin();
 let addresses = [];
-let editingId = null; // null이면 추가, 숫자면 수정
+let editingId = null; 
 
 const form = document.getElementById('address-form');
 

@@ -1,4 +1,3 @@
-// 상품 상세 — product.jsp?id=5063110
 const productId = qs('id');
 let product = null;
 let qty = 1;
@@ -39,7 +38,6 @@ async function loadProduct() {
       </button>
     </div>`;
 
-  // 상품 설명은 판매자가 HTML로 작성 (굵게, 이미지 등)
   document.getElementById('description').innerHTML = sanitizeHtml(res.description);
   document.getElementById('detail-images').innerHTML = (res.detail_images || []).map((src) => imgTag(src, '상세 이미지')).join('');
 
@@ -54,17 +52,17 @@ async function loadProduct() {
 }
 
 async function addToCart() {
-  // U-23 장바구니 담기는 로그인 후에만 가능 → 로그인 후 이 상품 페이지로 복귀
+  
   if (!auth.isLoggedIn()) {
     alert('로그인 후 장바구니에 담을 수 있습니다.');
     goLogin();
     return;
   }
-  // [협의 필요] 규격서에 option_id가 있지만 상품 상세 응답에 옵션 목록이 없음
+  
   const res = await api.addCartItem(Number(productId), qty);
   if (!assertOk(res, '장바구니에 담지 못했습니다.')) return;
   if (confirm('장바구니에 담았습니다. 장바구니로 이동할까요?')) location.href = 'cart.jsp';
-  else renderHeader(); // 헤더 개수 갱신
+  else renderHeader(); 
 }
 
 async function loadReviews() {
@@ -79,11 +77,10 @@ async function loadReviews() {
       <p>${escapeHtml(r.content)}</p>
       <div class="review-imgs">${(r.images || []).map((src) => imgTag(src, '후기 사진')).join('')}</div>
     </li>`).join('') : '<li class="empty">아직 후기가 없습니다.</li>';
-  // 후기 10개씩, 작성 시간순 (정렬은 서버 고정)
+  
   renderPagination(document.getElementById('review-pagination'), reviewPage, res.num, (p) => { reviewPage = p; loadReviews(); }, SMALL_PAGE_SIZE);
 }
 
-// U-26 상품 문의 목록 — 10개씩, 작성 시간순. 남의 비밀글은 제목만 보이고 내용·답변은 서버가 비워서 줌
 let inquiryPage = 1;
 async function loadInquiries() {
   const res = await api.getProductInquiries(productId, inquiryPage);
@@ -109,13 +106,11 @@ async function loadInquiries() {
   renderPagination(document.getElementById('inquiry-pagination'), inquiryPage, res.num, (p) => { inquiryPage = p; loadInquiries(); }, SMALL_PAGE_SIZE);
 }
 
-// 문의 제목 누르면 내용·답변 펼치기
 document.getElementById('inquiry-list').onclick = (e) => {
   const q = e.target.closest('.inquiry-q');
   if (q && !q.disabled) q.nextElementSibling.hidden = !q.nextElementSibling.hidden;
 };
 
-// U-25 상품 문의 작성 → 등록 후 목록 새로고침
 document.getElementById('inquiry-form').onsubmit = async (e) => {
   e.preventDefault();
   if (!auth.isLoggedIn()) { goLogin(); return; }

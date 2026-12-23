@@ -1,4 +1,3 @@
-// 자주하는 질문 — 분류 탭 + 질문 클릭하면 답변 펼치기
 let category = '';
 let page = 1;
 
@@ -13,7 +12,6 @@ async function load() {
   renderPagination(document.getElementById('pagination'), page, res.num, (p) => { page = p; load(); }, SMALL_PAGE_SIZE);
 }
 
-// 질문 누르면 답변 열고 닫기
 document.getElementById('faq-list').onclick = (e) => {
   const q = e.target.closest('.faq-q');
   if (q) q.nextElementSibling.hidden = !q.nextElementSibling.hidden;

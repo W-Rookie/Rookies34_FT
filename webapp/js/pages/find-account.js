@@ -1,6 +1,3 @@
-// 아이디 찾기(find-id.jsp) / 비밀번호 찾기(find-pw.jsp) 공용
-// <body data-mode="id"> 또는 data-mode="pw"
-// 휴대폰/이메일 탭 → ① 인증번호 요청 → ② 인증번호 확인 → (비번) ③ 새 비밀번호
 const mode = document.body.dataset.mode;
 let method = 'sms';
 let resetToken = null;
@@ -18,7 +15,7 @@ document.querySelectorAll('.tab').forEach((tab) => {
   };
 });
 
-const val = (n) => (form.elements[n] ? form.elements[n].value.trim() : ''); // form.name 충돌 방지
+const val = (n) => (form.elements[n] ? form.elements[n].value.trim() : ''); 
 const phone = () => val('phone').replace(/\D/g, '');
 
 document.getElementById('send-code').onclick = async () => {
@@ -35,7 +32,7 @@ document.getElementById('send-code').onclick = async () => {
 
 form.onsubmit = async (e) => {
   e.preventDefault();
-  const code = val('verify_code'); // 앞자리 0 보존 위해 문자열 그대로
+  const code = val('verify_code'); 
   if (!/^\d{6}$/.test(code)) return alert('인증번호 6자리를 입력해 주세요.');
 
   let res;

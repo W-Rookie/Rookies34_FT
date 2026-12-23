@@ -1,19 +1,3 @@
-/**
- * withdraw.js - 판매자 출금 내역 조회 (S-09)
- *
- * GET /api/seller/withdrawals?page=N
- *
- * 실제 API 연동 / 더미데이터 미사용
- *
- * - 판매자 직접 출금 신청 기능 제거
- * - 기존 출금 가능액 조회 유지
- * - 전체 출금 내역 조회
- * - 신청일 최신순 정렬
- * - 페이지당 10건 출력
- * - requested_at / created_at 지원
- * - 페이지 버튼: « ‹ 1 2 3 4 5 › »
- */
-
 (function () {
   "use strict";
 
@@ -22,7 +6,6 @@
   const PAGE_SIZE = 10;
   const MAX_FETCH_PAGES = 100;
 
-  // 기존 S-09 API 연동 경로
   const API_PATH = "/seller/withdrawals";
 
   const STATUS_LABEL = {
@@ -52,7 +35,6 @@
     return cell;
   }
 
-  // 금액 표시
   function won(value) {
     if (
       value === null ||
@@ -69,7 +51,6 @@
       : "-";
   }
 
-  // 신청일 필드 확인
   function getRequestedAt(w) {
     return (
       w.requested_at ||
@@ -80,7 +61,6 @@
     );
   }
 
-  // 신청일 출력 형식
   function formatDate(value) {
     if (!value) {
       return "-";
@@ -91,7 +71,6 @@
       .replace(/\.\d+(?=Z|[+-]\d{2}:\d{2}|$)/, "");
   }
 
-  // 날짜 비교용 시간값
   function getDateTime(value) {
     if (!value) {
       return -Infinity;
@@ -108,7 +87,6 @@
       : -Infinity;
   }
 
-  // 테이블 안내 메시지
   function showMessage(message) {
     const tr = document.createElement("tr");
     const cell = td(message);
@@ -152,7 +130,6 @@
   async function fetchAllWithdrawals(sequence) {
     const all = [];
 
-    // 중복 데이터 방지
     const seenIds = new Set();
 
     let availableAmount = null;
@@ -165,12 +142,10 @@
       const data =
         await fetchWithdrawals(page);
 
-      // 이전 조회 요청 무시
       if (sequence !== loadSequence) {
         return null;
       }
 
-      // 기존 출금 가능액 응답 저장
       if (
         availableAmount === null &&
         data.available_amount !== undefined &&
@@ -182,7 +157,6 @@
 
       const list = data.withdrawals;
 
-      // 더 이상 조회할 데이터가 없는 경우
       if (list.length === 0) {
         return {
           withdrawals: all,
@@ -198,7 +172,6 @@
 
       let addedCount = 0;
 
-      // 출금 내역 추가
       list.forEach(function (w) {
         const id = String(w.withdrawal_id);
 
@@ -209,7 +182,6 @@
         }
       });
 
-      // 서버가 동일한 페이지를 반복 반환하는 경우
       if (addedCount === 0) {
         throw new Error(
           "출금 API가 동일한 페이지를 반복 반환합니다."
@@ -238,13 +210,10 @@
           getRequestedAt(b)
         );
 
-        // 신청일 최신순
         if (dateA !== dateB) {
           return dateB > dateA ? 1 : -1;
         }
 
-        // 신청일이 동일한 경우
-        // 출금 ID 내림차순
         return (
           Number(b.withdrawal_id) -
           Number(a.withdrawal_id)
@@ -255,7 +224,6 @@
 
   // =====================================
   // 5. 페이지네이션
-  // « ‹ 1 2 3 4 5 › »
   // =====================================
 
   function renderPager() {
@@ -270,12 +238,10 @@
       )
     );
 
-    // 데이터가 없는 경우 페이지 버튼 생략
     if (allWithdrawals.length === 0) {
       return;
     }
 
-    // 최대 5개의 페이지 번호 표시
     const start = Math.max(
       1,
       Math.min(
@@ -337,7 +303,6 @@
       pager.appendChild(b);
     }
 
-    // 첫 페이지
     add(
       "«",
       1,
@@ -347,7 +312,6 @@
       "첫 페이지"
     );
 
-    // 이전 페이지
     add(
       "‹",
       currentPage - 1,
@@ -357,7 +321,6 @@
       "이전 페이지"
     );
 
-    // 페이지 번호
     for (
       let page = start;
       page <= end;
@@ -373,7 +336,6 @@
       );
     }
 
-    // 다음 페이지
     add(
       "›",
       currentPage + 1,
@@ -383,7 +345,6 @@
       "다음 페이지"
     );
 
-    // 마지막 페이지
     add(
       "»",
       totalPages,
@@ -418,21 +379,17 @@
 
     tbody.replaceChildren();
 
-    // 전체 출금 내역 건수
     $("totalCount").textContent =
       String(allWithdrawals.length);
 
-    // 페이지별 시작 위치
     const start =
       (currentPage - 1) * PAGE_SIZE;
 
-    // 페이지당 10건 출력
     const list = allWithdrawals.slice(
       start,
       start + PAGE_SIZE
     );
 
-    // 출금 내역이 없는 경우
     if (list.length === 0) {
       showMessage(
         "출금 내역이 없습니다."
@@ -447,12 +404,10 @@
         "tr"
       );
 
-      // 출금 ID
       tr.appendChild(
         td(w.withdrawal_id)
       );
 
-      // 신청일
       tr.appendChild(
         td(
           formatDate(
@@ -461,14 +416,12 @@
         )
       );
 
-      // 출금 금액
       tr.appendChild(
         td(
           won(w.amount)
         )
       );
 
-      // 출금 처리 상태
       tr.appendChild(
         td(
           STATUS_LABEL[w.status] ||
@@ -483,7 +436,7 @@
   }
 
   // =====================================
-  // 7. 출금 내역 조회 (S-09)
+  // 7. 출금 내역 조회
   // =====================================
 
   async function loadWithdrawals(page) {
@@ -506,20 +459,16 @@
         return;
       }
 
-      // 전체 내역 신청일 최신순 정렬
       allWithdrawals = sortWithdrawals(
         data.withdrawals
       );
 
-      // 전체 출금 내역 건수 표시
       $("totalCount").textContent =
         String(allWithdrawals.length);
 
-      // 기존 출금 가능액 표시
       $("availableAmount").textContent =
         won(data.available_amount);
 
-      // 출금 내역 화면 출력
       renderPage(page);
 
     } catch (err) {
@@ -557,10 +506,7 @@
   }
 
   // =====================================
-  // 8. 비밀번호 재확인 화면 표시 (성공 시 출금 내역 조회)
-  //
-  // 기존 S-08 출금 신청 로직 제거
-  // S-09 출금 내역 조회만 수행
+  // 8. 비밀번호 재확인 화면 표시
   // =====================================
 
   Reauth.create({
@@ -575,8 +521,6 @@
       location.replace(api.LOGIN_URL);
     },
     verify: async function (password) {
-      // 출금 API에는 비밀번호 검증이 없어 판매자 정보 API로 비밀번호만 확인
-      // (응답의 판매자 정보는 사용하지 않음)
       try {
         const data = await api.post(
           "/seller/profile",

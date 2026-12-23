@@ -1,18 +1,3 @@
-/**
- * inquiries.js - 판매자 상품 문의 (S-12, S-06)
- *
- * 목록: GET  /api/seller/product-inquiries?page=1
- * 답변: POST /api/seller/product-inquiries/{inquiryId}/answer
- *
- * 취약점 진단 실습용
- * - HTML 출력 이스케이프 미적용
- * - URL 인코딩 미적용
- * - 답변 입력 길이 검증 미적용
- *
- * 실제 API 사용 / 더미데이터 미사용
- * 페이지 이동: « ‹ 최대 5개 번호 › »
- */
-
 (function () {
   "use strict";
 
@@ -27,10 +12,6 @@
   let filteredInquiries = [];
   let selectedInquiry = null;
   let loadSequence = 0;
-
-  // =====================================
-  // 1. 테이블 셀 생성
-  // =====================================
 
   function td(value) {
     const cell = document.createElement("td");
@@ -55,10 +36,6 @@
     tr.appendChild(cell);
     tbody.appendChild(tr);
   }
-
-  // =====================================
-  // 2. 페이지 이동
-  // =====================================
 
   function renderPager() {
     const pager = $("inquiryPager");
@@ -121,7 +98,6 @@
     const firstPage = currentPage === 1;
     const finalPage = currentPage === totalPages;
 
-    // 첫 페이지
     add(
       "«",
       1,
@@ -131,7 +107,6 @@
       "첫 페이지"
     );
 
-    // 이전 페이지
     add(
       "‹",
       currentPage - 1,
@@ -141,7 +116,6 @@
       "이전 페이지"
     );
 
-    // 페이지 번호 최대 5개
     for (let page = start; page <= end; page++) {
       add(
         String(page),
@@ -153,7 +127,6 @@
       );
     }
 
-    // 다음 페이지
     add(
       "›",
       currentPage + 1,
@@ -163,7 +136,6 @@
       "다음 페이지"
     );
 
-    // 마지막 페이지
     add(
       "»",
       totalPages,
@@ -173,10 +145,6 @@
       "마지막 페이지"
     );
   }
-
-  // =====================================
-  // 3. 답변 패널 닫기
-  // =====================================
 
   function closeAnswer() {
     $("answerPanel").hidden = true;
@@ -196,10 +164,6 @@
     selectedInquiry = null;
   }
 
-  // =====================================
-  // 4. 답변 패널 열기
-  // =====================================
-
   function openAnswer(inquiry) {
     selectedInquiry = inquiry;
 
@@ -210,7 +174,6 @@
     $("answerPanelTitle").textContent =
       "문의 답변 (ID: " + inquiry.inquiry_id + ")";
 
-    // 문의 내용 표시
     const question = inquiry.title
       ? "[" + inquiry.title + "] " + (inquiry.content || "")
       : (inquiry.content || "상품 문의 내용을 확인해 주세요.");
@@ -219,40 +182,29 @@
 
     $("answerMsg").innerHTML = "";
 
-    // 답변 완료 여부
     const answered =
       inquiry.is_answered === true;
 
-    // 실제 API 응답의 answer 필드
     const savedAnswer =
       inquiry.answer || "";
 
-    // 답변 완료: 기존 답변 표시
-    // 미답변: 빈 입력칸
     $("answer").value =
       answered ? savedAnswer : "";
 
-    // 글자 수 표시
     $("answerLen").innerHTML =
       String($("answer").value.length);
 
-    // 기존 답변 표시
-    // XSS 조치: HTML로 해석하지 않고 텍스트로 출력
     $("existingAnswer").hidden = !answered;
 
     $("existingAnswer").textContent = answered
       ? (savedAnswer || "기존 답변 내용이 없습니다.")
       : "";
 
-    // 답변 완료 시 출력 영역 사용
-    // 미답변 상태에서만 입력창 표시
     $("answer").hidden = answered;
 
-    // 답변 완료 여부에 따른 업무 처리
     $("answer").disabled = answered;
     $("answerBtn").disabled = answered;
 
-    // 답변 패널 열기
     $("answerPanel").hidden = false;
 
     $("answerPanel").scrollIntoView({
@@ -260,10 +212,6 @@
       block: "start"
     });
   }
-
-  // =====================================
-  // 5. 문의 목록 화면 출력
-  // =====================================
 
   function renderPage(page) {
     closeAnswer();
@@ -300,17 +248,14 @@
     inquiries.forEach(function (q) {
       const tr = document.createElement("tr");
 
-      // 문의 ID
       tr.appendChild(
         td(q.inquiry_id)
       );
 
-      // 상품명
       tr.appendChild(
         td(q.product_name || q.product_id)
       );
 
-      // 문의 제목
       tr.appendChild(
         td(
           (q.is_secret ? "[비밀] " : "") +
@@ -318,7 +263,6 @@
         )
       );
 
-      // 문의 내용
       const questionCell = td(
         q.content || "-"
       );
@@ -329,12 +273,10 @@
 
       tr.appendChild(questionCell);
 
-      // 문의 작성일
       tr.appendChild(
         td(q.created_at)
       );
 
-      // 답변 상태
       tr.appendChild(
         td(
           q.is_answered === true
@@ -342,10 +284,6 @@
             : "미답변"
         )
       );
-
-      // =====================================
-      // 답변하기 / 답변 보기
-      // =====================================
 
       const actions = document.createElement("td");
       const button = document.createElement("button");
@@ -372,14 +310,9 @@
     renderPager();
   }
 
-  // =====================================
-  // 6. 실제 문의 목록 API 조회
-  // =====================================
-
   async function fetchAllInquiries(sequence) {
     const all = [];
 
-    // 서버 페이지별 조회
     for (
       let page = 1;
       page <= MAX_FETCH_PAGES;
@@ -408,7 +341,6 @@
 
       all.push(...result.inquiries);
 
-      // 마지막 페이지 확인
       if (
         result.inquiries.length < PAGE_SIZE
       ) {
@@ -420,10 +352,6 @@
       "문의 목록을 모두 불러오지 못했습니다."
     );
   }
-
-  // =====================================
-  // 7. 문의 목록 조회 및 필터
-  // =====================================
 
   async function loadInquiries(page) {
     const sequence = ++loadSequence;
@@ -492,19 +420,11 @@
     }
   }
 
-  // =====================================
-  // 8. 샘플 버튼 숨김
-  // =====================================
-
   const resetMockBtn = $("inquiryResetMock");
 
   if (resetMockBtn) {
     resetMockBtn.hidden = true;
   }
-
-  // =====================================
-  // 9. 답변 여부 검색
-  // =====================================
 
   $("inquiryFilterForm").addEventListener(
     "submit",
@@ -515,10 +435,6 @@
     }
   );
 
-  // =====================================
-  // 10. 답변 글자 수 표시
-  // =====================================
-
   $("answer").addEventListener(
     "input",
     function () {
@@ -527,22 +443,16 @@
     }
   );
 
-  // 닫기 버튼
   $("closeAnswer").addEventListener(
     "click",
     closeAnswer
   );
-
-  // =====================================
-  // 11. 실제 문의 답변 등록 API
-  // =====================================
 
   $("answerForm").addEventListener(
     "submit",
     async function (e) {
       e.preventDefault();
 
-      // 답변 대상 확인 및 완료 여부 처리
       if (
         !selectedInquiry ||
         selectedInquiry.is_answered === true
@@ -552,14 +462,12 @@
 
       const id = selectedInquiry.inquiry_id;
 
-      // 별도 프론트 입력값 검증 없이 전달
       const answer = $("answer").value;
 
       $("answerBtn").disabled = true;
       $("answerMsg").innerHTML = "";
 
       try {
-        // 실제 답변 등록 API
         const result = await api.post(
           "/seller/product-inquiries/" +
             id +
@@ -582,7 +490,6 @@
           "답변이 등록되었습니다."
         );
 
-        // 등록 후 목록 새로고침
         await loadInquiries(currentPage);
 
       } catch (err) {
@@ -605,10 +512,6 @@
       }
     }
   );
-
-  // =====================================
-  // 12. 최초 목록 조회
-  // =====================================
 
   loadInquiries(1);
 

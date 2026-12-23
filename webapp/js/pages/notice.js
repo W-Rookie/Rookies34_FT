@@ -1,5 +1,3 @@
-// 공지사항 — notice.jsp (목록) / notice.jsp?id=3 (상세)
-// 고객센터 게시판형 화면의 기본 패턴 (FAQ, 1:1 문의 목록도 같은 구조)
 const noticeId = qs('id');
 const box = document.getElementById('notice-box');
 let page = 1;
@@ -31,7 +29,7 @@ async function loadDetail() {
       <div class="post-body"></div>
       <a class="btn" href="notice.jsp">목록</a>
     </div>`;
-  box.querySelector('.post-body').innerHTML = sanitizeHtml(res.content); // 줄바꿈은 CSS pre-wrap
+  box.querySelector('.post-body').innerHTML = sanitizeHtml(res.content); 
 }
 
 noticeId ? loadDetail() : loadList();

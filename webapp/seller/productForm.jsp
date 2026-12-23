@@ -17,9 +17,6 @@
   enctype="multipart/form-data"
   novalidate>
 
-  <!-- =====================================
-       1. 상품명
-  ===================================== -->
   <div>
     <label for="name">상품명</label>
     <input
@@ -28,9 +25,6 @@
       name="name">
   </div>
 
-  <!-- =====================================
-       2. 카테고리 ID
-  ===================================== -->
   <div>
     <label for="category_id">카테고리 ID</label>
     <input
@@ -39,9 +33,6 @@
       name="category_id">
   </div>
 
-  <!-- =====================================
-       3. 판매가
-  ===================================== -->
   <div>
     <label for="price">판매가(원)</label>
     <input
@@ -50,9 +41,6 @@
       name="price">
   </div>
 
-  <!-- =====================================
-       4. 할인율
-  ===================================== -->
   <div>
     <label for="discount_rate">할인율(%)</label>
     <input
@@ -61,9 +49,6 @@
       name="discount_rate">
   </div>
 
-  <!-- =====================================
-       5. 재고
-  ===================================== -->
   <div>
     <label for="stock">재고</label>
     <input
@@ -72,9 +57,6 @@
       name="stock">
   </div>
 
-  <!-- =====================================
-       6. 포장타입
-  ===================================== -->
   <div>
     <label for="storage_type">포장타입</label>
     <select
@@ -87,9 +69,6 @@
     </select>
   </div>
 
-  <!-- =====================================
-       7. 원산지
-  ===================================== -->
   <div>
     <label for="origin">원산지</label>
     <input
@@ -98,9 +77,6 @@
       name="origin">
   </div>
 
-  <!-- =====================================
-       8. 상품 설명
-  ===================================== -->
   <div>
     <label for="description">상품 설명</label>
     <textarea
@@ -109,9 +85,6 @@
       rows="8"></textarea>
   </div>
 
-  <!-- =====================================
-       9. 대표 이미지
-  ===================================== -->
   <div>
     <label for="thumbnail">대표 이미지</label>
     <input
@@ -125,9 +98,6 @@
     <div id="currentThumb"></div>
   </div>
 
-  <!-- =====================================
-       10. 상세 이미지
-  ===================================== -->
   <div>
     <label for="detail_images">상세 이미지</label>
     <input
@@ -142,9 +112,6 @@
     <div id="currentDetailImages"></div>
   </div>
 
-  <!-- =====================================
-       11. 등록·수정 버튼
-  ===================================== -->
   <button
     type="submit"
     id="submitBtn">
@@ -156,11 +123,5 @@
 <!-- 등록·수정 오류 안내 -->
 <p id="formMsg" class="msg"></p>
 
-<!--
-  실제 상품 등록·수정 API 연동
-  GET  /api/products/{productId}
-  POST /api/seller/products
-  PUT  /api/seller/products/{productId}
--->
 <script src="resources/js/seller/productForm.js?v=xss-fix-1"></script>
 <%@ include file="include/footer.jsp" %>

@@ -1,4 +1,3 @@
-// 검색 결과 — search.jsp?keyword=우유
 const keyword = (qs('keyword') || '').trim();
 
 document.getElementById('keyword-text').textContent = keyword;

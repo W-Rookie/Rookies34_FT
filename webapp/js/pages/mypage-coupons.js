@@ -1,4 +1,3 @@
-// 마이컬리 > 쿠폰 — 상태별 탭 (쿠폰 코드 등록은 삭제: U-47, 쿠폰은 관리자만 발급)
 requireLogin();
 let status = 'AVAILABLE';
 

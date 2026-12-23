@@ -1,4 +1,3 @@
-// 일반 회원가입 — 화면 검증은 편의용, 서버도 같은 규칙으로 반드시 검증해야 함
 const form = document.getElementById('signup-form');
 let idChecked = false;
 
@@ -10,7 +9,6 @@ const RULE = {
   zipcode: /^\d{5}$/,
 };
 
-// 아이디를 바꾸면 중복확인 다시
 form.elements.login_id.oninput = () => { idChecked = false; setMsg('id-msg', ''); };
 
 function setMsg(id, text, ok) {
@@ -27,7 +25,6 @@ document.getElementById('check-id').onclick = async () => {
   setMsg('id-msg', idChecked ? '사용 가능한 아이디입니다.' : '이미 사용 중인 아이디입니다.', idChecked);
 };
 
-// 우편번호 검색 — 카카오(다음) 우편번호 서비스 (외부 스크립트, HTML에서 로드)
 document.getElementById('find-zip').onclick = () => {
   if (typeof daum === 'undefined') return alert('주소 검색을 불러오지 못했습니다. 직접 입력해 주세요.');
   new daum.Postcode({
@@ -45,7 +42,7 @@ document.getElementById('agree-all').onchange = (e) => {
 
 form.onsubmit = async (e) => {
   e.preventDefault();
-  const v = (n) => form.elements[n].value.trim(); // form.name 은 폼 자체 속성이라 elements로 접근
+  const v = (n) => form.elements[n].value.trim(); 
 
   if (!idChecked) return alert('아이디 중복확인을 해 주세요.');
   if (!RULE.password.test(form.password.value)) return alert('비밀번호는 8~20자로 입력해 주세요.');
@@ -61,7 +58,7 @@ form.onsubmit = async (e) => {
 
   const res = await api.signup({
     login_id: v('login_id'),
-    password: form.password.value, // password_confirm은 서버로 안 보냄 (규격서에 없음)
+    password: form.password.value, 
     name: v('name'),
     email: v('email'),
     phone,

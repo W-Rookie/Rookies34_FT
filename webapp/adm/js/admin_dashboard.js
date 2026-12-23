@@ -1200,7 +1200,7 @@ function buildSidebarActions() {
         const menuName = menuButton.dataset.menu;
         const menuActions = menus[menuName];
 
-        // 작업이 하나뿐이면 중복 하위 메뉴를 생성하지 않는다.
+        
         if (menuName === "posts") {
             continue;
         }
@@ -1903,7 +1903,7 @@ async function downloadSellerCertificate(
                         encodedName
                     );
             } catch (_) {
-                // 잘못된 인코딩은 일반 filename을 사용한다.
+                
             }
         }
 
@@ -2756,7 +2756,7 @@ function showRecordDetail(
                 "td"
             );
 
-        // XSS 조치: 모든 값을 HTML로 해석하지 않고 텍스트로 출력
+        
         valueCell.textContent =
             formatListValue(
                 item[key],
@@ -3759,7 +3759,7 @@ function renderListResults(
     return true;
 }
 
-// http/https 이미지 주소만 허용
+
 function isSafeImageUrl(value) {
     if (!value) {
         return false;
@@ -4062,7 +4062,7 @@ function readValue(
         return control.checked;
     }
 
-    // 비밀번호는 앞뒤 공백도 그대로 전송
+    
     const value =
         spec.type === "password"
             ? control.value
@@ -4422,7 +4422,7 @@ form.addEventListener(
             return;
         }
 
-        // 비밀번호는 이번 요청에만 쓰고 입력칸에서 바로 삭제
+        
         const passwordInputs =
             inputs.filter(
                 ({ spec }) =>
@@ -4509,7 +4509,7 @@ form.addEventListener(
                 return;
             }
 
-            // 비밀번호 불일치로 401이 올 수 있어 로그아웃하지 않고 안내
+            
             if (
                 passwordRequired &&
                 [400, 401, 403].includes(

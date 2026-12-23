@@ -1,4 +1,3 @@
-// 마이컬리 > 자주 구매 — 상품 카드 그대로 재사용
 requireLogin();
 let page = 1;
 

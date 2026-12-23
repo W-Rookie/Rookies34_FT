@@ -1,8 +1,3 @@
-// 취소·반품·교환 접수
-//   claim.jsp                → 주문 선택
-//   claim.jsp?order_id=ORD.. → 신청서 (상품 선택, 사유, 사진, 환불 계좌)
-//   claim.jsp?order_id=..&order_item_id=..&type=CANCEL|RETURN → 주문 상세의 상품별 버튼에서 진입 (그 상품만 체크)
-// 상품 체크박스는 신청 종류에 맞는 상태의 상품만 선택 가능 (common.js CLAIMABLE)
 requireLogin();
 const orderId = qs('order_id');
 const preItemId = qs('order_item_id');
@@ -26,10 +21,9 @@ async function showOrderPicker() {
 async function showForm() {
   const order = await api.getOrder(orderId);
   if (order.code !== 'ok') { box.innerHTML = '<p class="empty">주문 정보를 찾을 수 없습니다.</p>'; return; }
-  const isCash = order.payment_method !== 'CARD'; // 카드 결제가 아니면 환불 계좌 필요
-  order.items.forEach((i) => { i.status = normStatus(i.status || order.status); }); // 대소문자 통일, 상품 상태가 없으면 주문 상태를 따라감
+  const isCash = order.payment_method !== 'CARD'; 
+  order.items.forEach((i) => { i.status = normStatus(i.status || order.status); }); 
   const canDo = (i, type) => (CLAIMABLE[i.status] || []).includes(type);
-  // 처음 고를 신청 종류: 버튼에서 넘어온 값 → 없으면 가능한 상품이 있는 첫 종류
   const types = Object.keys(LABEL.requestType);
   const firstType = types.includes(preType) ? preType : (types.find((t) => order.items.some((i) => canDo(i, t))) || types[0]);
 
@@ -60,9 +54,7 @@ async function showForm() {
       <div class="btn-row"><a class="btn" href="order-detail.jsp?order_id=${encodeURIComponent(order.order_id)}">취소</a>
         <button class="btn btn-primary" type="submit">신청하기</button></div>
     </form>`;
-  // [협의 필요] 은행 코드값이 규격서에 정의되어 있지 않음 (refund_bank enum)
-
-  // 신청 종류가 바뀌면 가능한 상품만 선택 가능하게 (불가 상품은 체크 해제 + 비활성 → FormData에서 빠짐)
+  
   const form = document.getElementById('claim-form');
   function refreshItems() {
     const type = form.querySelector('input[name="request_type"]:checked').value;

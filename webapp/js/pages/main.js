@@ -1,4 +1,3 @@
-// 메인(홈) — 섹션마다 data-type(list_type)으로 상품 4개씩
 (async () => {
   for (const section of document.querySelectorAll('.product-section')) {
     const grid = section.querySelector('.product-list');

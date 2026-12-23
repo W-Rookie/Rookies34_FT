@@ -1,12 +1,3 @@
-// =====================================================
-// mock.js — 백엔드 완성 전 가짜 응답 (규격서 응답 형식 그대로)
-// 장바구니·주문은 localStorage에 저장해서 페이지 이동해도 유지됨
-// 테스트 계정: 아무 아이디 / 비밀번호 (비밀번호 'wrong'이면 실패)
-// 현재 비밀번호 'wrong'이면 회원정보 수정 실패
-// 인증번호: 123456 이면 성공
-// 백엔드 연결 후에는 이 파일을 HTML에서 빼도 됨
-// 11/25 협의: 마스킹·해시는 일단 평문으로 구현(조치 단계에서 적용) → 작성자·찾은 아이디도 평문
-// =====================================================
 const MOCK_PRODUCTS = [
   { product_id: 5063110, name: '[푸른농장] 유기농 시금치 200g', category_id: 907, price: 3500, discount_rate: 10, tags: ['BEST', 'SALE'], stock: 100, storage_type: 'COLD', origin: '국산' },
   { product_id: 5063111, name: '[한라농원] 제주 감귤 3kg', category_id: 902, price: 19900, discount_rate: 20, tags: ['BEST', 'SALE', 'BENEFIT'], stock: 40, storage_type: 'ROOM', origin: '국산(제주)' },
@@ -36,7 +27,6 @@ const store = {
 const addrList = () => store.get('mock_addresses', MOCK_ADDRESSES);
 const nowStr = () => new Date().toISOString().slice(0, 19).replace('T', ' ');
 
-// 후기·취소 테스트용 "배송완료" 주문 1건을 처음 한 번만 넣어둠
 if (!localStorage.getItem('mock_seeded')) {
   store.set('mock_orders', [{ order_id: 'ORD20261120001', ordered_at: '2026-11-20 10:00:00', status: 'DELIVERED',
     payment_method: 'BANK_TRANSFER', total_amount: 24850, recipient_name: '홍길동', recipient_phone: '01012345678',
@@ -69,7 +59,6 @@ function cartItems() {
 
 const verifyOk = (code) => code === '123456';
 
-// 목록 10개씩 자르기 (후기·상품 문의)
 function pageOf(list, page, key) {
   const p = Number(page) || 1;
   return { code: 'ok', num: list.length, [key]: list.slice((p - 1) * SMALL_PAGE_SIZE, p * SMALL_PAGE_SIZE) };
@@ -82,7 +71,6 @@ function mockReviews() {
     writer: `user_${String(i + 1).padStart(2, '0')}`, created_at: `2026-11-${String(25 - i).padStart(2, '0')} 1${i % 10}:00:00` }));
 }
 
-// 상품 문의: 기본 샘플 13개(상품 5063110) + 내가 쓴 문의
 function productInquiries() {
   const base = Array.from({ length: 13 }, (_, i) => ({ inquiry_id: 500 + i, product_id: 5063110, product_name: '[푸른농장] 유기농 시금치 200g',
     title: ['세척해서 오나요?', '유통기한 문의', '대량 구매 가능한가요?', '보관 방법 문의'][i % 4], content: '문의 내용 샘플입니다.',
@@ -92,10 +80,8 @@ function productInquiries() {
   return [...store.get('mock_product_inquiries', []), ...base];
 }
 
-// 로그인이 필요한 API (장바구니 포함, U-23·U-30~33)
 const MOCK_AUTH_REQUIRED = /^\/(cart|orders|me|reviews|inquiries)(\/|$)/;
 
-// [메서드, 경로 정규식, 처리함수(쿼리, 본문, 경로매치)]
 const MOCK_ROUTES = [
   ['POST', /^\/auth\/login$/, (q, b) => (b.password === 'wrong' ? { code: 'no' } : { code: 'user', token: 'mock.jwt.token' })],
   ['GET', /^\/auth\/check-id$/, (q) => ({ code: q.login_id === 'taken01' ? 'no' : 'ok' })],
@@ -119,11 +105,11 @@ const MOCK_ROUTES = [
     return { code: 'ok', ...listShape(p), stock: p.stock, storage_type: p.storage_type, origin: p.origin,
       description: `${p.name}\n산지에서 바로 보내드리는 신선한 상품입니다.\n받으신 후 바로 냉장 보관해 주세요.`, detail_images: [] };
   }],
-  // 후기·문의 목록: 10개씩, 작성 시간순(최신 먼저) — 정렬은 서버가 고정
+
   ['GET', /^\/products\/\d+\/reviews$/, (q) => pageOf(mockReviews(), q.page, 'reviews')],
   ['GET', /^\/products\/(\d+)\/inquiries$/, (q, b, m) => {
     const list = productInquiries().filter((i) => i.product_id === Number(m[1]))
-      .map((i) => (i.is_secret && !i.is_mine ? { ...i, content: null, answer: null } : i)); // 남의 비밀글: 제목만
+      .map((i) => (i.is_secret && !i.is_mine ? { ...i, content: null, answer: null } : i)); 
     return pageOf(list, q.page, 'inquiries');
   }],
   ['POST', /^\/products\/(\d+)\/inquiries$/, (q, b, m) => {
@@ -289,7 +275,7 @@ const MOCK_ROUTES = [
   ['PUT', /^\/me\/password$/, (q, b) => ({ code: b.current_password === 'wrong' ? 'no' : 'ok' })],
   ['GET', /^\/me\/reviews$/, (q) => pageOf(store.get('mock_reviews', []), q.page, 'reviews')],
   ['GET', /^\/me\/reviews\/writable$/, (q) => {
-    // 배송완료 주문 상품 중 아직 후기를 안 쓴 것 (주문 상품당 1회)
+  
     const written = store.get('mock_reviews', []).map((r) => r.order_item_id);
     const items = store.get('mock_orders', []).filter((o) => o.status === 'DELIVERED')
       .flatMap((o) => o.items.map((i) => ({ order_item_id: i.order_item_id, order_id: o.order_id, product_id: i.product_id, name: i.name, ordered_at: o.ordered_at })))
@@ -298,7 +284,7 @@ const MOCK_ROUTES = [
   }],
   ['POST', /^\/reviews$/, (q, b) => {
     const list = store.get('mock_reviews', []);
-    if (list.some((r) => r.order_item_id === Number(b.order_item_id))) return { code: 'no' }; // 주문 상품당 1회
+    if (list.some((r) => r.order_item_id === Number(b.order_item_id))) return { code: 'no' }; 
     const order = store.get('mock_orders', []).find((o) => o.items.some((i) => i.order_item_id === Number(b.order_item_id)));
     const item = order ? order.items.find((i) => i.order_item_id === Number(b.order_item_id)) : null;
     list.unshift({ review_id: Date.now(), order_item_id: Number(b.order_item_id), product_id: item ? item.product_id : null,
@@ -309,7 +295,7 @@ const MOCK_ROUTES = [
 ];
 
 async function mockRequest(method, path, query, body) {
-  await new Promise((r) => setTimeout(r, 150)); // 네트워크 지연 흉내
+  await new Promise((r) => setTimeout(r, 150)); 
   if (MOCK_AUTH_REQUIRED.test(path) && !auth.isLoggedIn()) return { __status: 401 };
   for (const [m, re, handler] of MOCK_ROUTES) {
     const match = path.match(re);

@@ -1,7 +1,3 @@
-// 1:1 문의 — 하나의 페이지에서 3가지 화면
-//   inquiry.jsp            → 목록
-//   inquiry.jsp?id=3       → 상세 (답변 포함)
-//   inquiry.jsp?mode=write → 작성 (파일 첨부)
 requireLogin();
 const box = document.getElementById('inquiry-box');
 const inquiryId = qs('id');
@@ -43,7 +39,6 @@ async function showDetail() {
 }
 
 async function showWrite() {
-  // 관련 주문 선택용으로 최근 주문 불러오기
   const orders = await api.getOrders({ period: '3M', page: 1 });
   const orderOptions = (orders.orders || [])
     .map((o) => `<option value="${escapeHtml(o.order_id)}">${escapeHtml(o.order_id)} · ${escapeHtml(o.product_name)}</option>`).join('');
@@ -60,7 +55,7 @@ async function showWrite() {
 
   document.getElementById('write-form').onsubmit = async (e) => {
     e.preventDefault();
-    const fd = new FormData(e.target);           // 폼 전체를 multipart로 (파일 포함)
+    const fd = new FormData(e.target);           
     if (!fd.get('order_id')) fd.delete('order_id');
     if (!fd.get('attachment').name) fd.delete('attachment');
     if (!assertOk(await api.createInquiry(fd), '문의를 등록하지 못했습니다.')) return;

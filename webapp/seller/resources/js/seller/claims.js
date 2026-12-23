@@ -1,16 +1,3 @@
-/**
- * claims.js - 판매자 취소·환불 관리
- *
- * GET   /api/seller/claims?page=&status=
- * PATCH /api/seller/claims/{claimId}
- *       { decision: "COMPLETED" | "REJECTED" }
- *
- * 취약점 진단 실습용
- * - 동적 값은 textContent로 출력 (XSS 조치)
- * - 클레임 ID URL 인코딩 미적용
- * - 클레임 처리 및 페이지네이션 업무 로직 유지
- */
-
 (function () {
   "use strict";
 
@@ -58,7 +45,6 @@
   function td(value) {
     const cell = document.createElement("td");
 
-    // XSS 조치: HTML로 해석하지 않고 텍스트로 출력
     cell.textContent =
       value === null || value === undefined
         ? "-"
@@ -90,7 +76,6 @@
   }
 
   function setMessage(message) {
-    // XSS 조치: 메시지를 텍스트로 출력
     $("claimMsg").textContent = message;
   }
 
@@ -141,7 +126,6 @@
 
   // =====================================
   // 3. 페이지네이션
-  // « ‹ 1 2 3 4 5 › »
   // =====================================
 
   function renderPager() {
@@ -287,10 +271,8 @@
       const status = getClaimStatus(claim);
       const type = getClaimType(claim);
 
-      // 클레임 ID
       row.appendChild(td(claimId));
 
-      // 주문 ID
       row.appendChild(
         td(
           pick(claim, [
@@ -302,7 +284,6 @@
         )
       );
 
-      // 취소·환불 구분
       row.appendChild(
         td(
           type === null
@@ -311,7 +292,6 @@
         )
       );
 
-      // 요청 사유
       row.appendChild(
         td(
           pick(claim, [
@@ -323,7 +303,6 @@
         )
       );
 
-      // 요청 금액
       row.appendChild(
         td(
           won(
@@ -336,7 +315,6 @@
         )
       );
 
-      // 요청 일시
       row.appendChild(
         td(
           pick(claim, [
@@ -348,7 +326,6 @@
         )
       );
 
-      // 처리 상태
       row.appendChild(
         td(
           status === null
@@ -367,7 +344,6 @@
         status === "COMPLETED" ||
         status === "REJECTED";
 
-      // 이미 처리된 요청은 재처리하지 않음
       if (completed) {
         actions.textContent = "처리 완료";
 
@@ -440,7 +416,6 @@
 
       const claims = data.claims;
 
-      // 현재 페이지에 내역이 없으면 이전 페이지 이동
       if (
         claims.length === 0 &&
         currentPage > 1
@@ -459,7 +434,6 @@
         currentPage
       );
 
-      // 서버가 전체 페이지 수를 반환하는 경우
       const totalPages = Number(
         data.total_pages ?? data.totalPages
       );
@@ -476,7 +450,6 @@
         maxKnownPage = 1;
 
       } else if (lastPage === null) {
-        // 다음 페이지의 실제 데이터 확인
         try {
           const nextData = await fetchClaims(
             currentPage + 1
@@ -641,7 +614,6 @@
   // =====================================
 
   async function updateClaim(claimId, decision) {
-    // 중복 요청 및 ID 누락 확인은 유지
     if (
       updating ||
       claimId === null
@@ -666,14 +638,12 @@
 
     updating = true;
 
-    // 처리 중 페이지 버튼 비활성화
     $("claimPager")
       .querySelectorAll("button")
       .forEach(function (b) {
         b.disabled = true;
       });
 
-    // 처리 중 작업 버튼 비활성화
     $("claimTbody")
       .querySelectorAll("button")
       .forEach(function (b) {
@@ -685,8 +655,6 @@
     );
 
     try {
-      // 실제 클레임 처리 API
-      // 실습용: ID 인코딩 미적용
       const result = await api.patch(
         "/seller/claims/" + claimId,
         {
@@ -709,7 +677,6 @@
         "되었습니다."
       );
 
-      // 처리 후 목록 재조회
       lastPage = null;
       maxKnownPage = 1;
 

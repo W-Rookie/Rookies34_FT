@@ -1,11 +1,5 @@
-// 주문 완료(order-complete.jsp) / 주문 상세(order-detail.jsp) 공용
-// 규격서: U-37, U-41 모두 GET /api/orders/{orderId}
-// 상태는 두 단계로 본다 (11/27 백엔드 협의)
-//   - 주문 전체: 최상위 status
-//   - 상품별:   items[].status → 상품마다 취소 / 반품·교환 / 후기 버튼을 따로 표시
 requireLogin();
 
-// 최상위 status가 아직 안 내려오면(백엔드 반영 전) 상품 상태로 대신 판단
 function orderStatusOf(res) {
   if (res.status) return normStatus(res.status);
   const set = [...new Set((res.items || []).map((i) => normStatus(i.status)))];
@@ -13,7 +7,6 @@ function orderStatusOf(res) {
 }
 const statusLabel = (s) => (s === 'PARTIAL' ? '부분 처리' : LABEL.orderStatus[s] || s || '-');
 
-// 상품 한 줄의 버튼들 (가능한 신청 종류는 common.js CLAIMABLE 기준)
 function itemActions(orderId, i) {
   const can = CLAIMABLE[i.status] || [];
   const url = `claim.jsp?order_id=${encodeURIComponent(orderId)}&order_item_id=${encodeURIComponent(i.order_item_id)}`;
@@ -30,7 +23,7 @@ function itemActions(orderId, i) {
   if (res.code !== 'ok') { box.innerHTML = '<p class="empty">주문 정보를 찾을 수 없습니다.</p>'; return; }
 
   const status = orderStatusOf(res);
-  // 상품 상태가 비어 있으면 주문 전체 상태를 따라감
+  
   res.items.forEach((i) => { i.status = normStatus(i.status) || status; });
   const anyClaimable = res.items.some((i) => (CLAIMABLE[i.status] || []).length);
 

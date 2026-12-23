@@ -5,9 +5,6 @@
 
 <%-- S-12 상품 문의 목록 조회: GET /api/seller/product-inquiries --%>
 
-<!-- =====================================
-     1. 답변 여부 필터
-===================================== -->
 <form id="inquiryFilterForm" class="filter">
 
   <label for="answeredFilter">답변 여부</label>
@@ -22,9 +19,6 @@
 
 </form>
 
-<!-- =====================================
-     2. 상품 문의 조회 결과
-===================================== -->
 <div class="list-meta">
   <p>
     조회 결과
@@ -33,9 +27,6 @@
   </p>
 </div>
 
-<!-- =====================================
-     3. 상품 문의 목록 테이블
-===================================== -->
 <div class="table-scroll">
 
   <table class="list">
@@ -62,19 +53,12 @@
 
 </div>
 
-<!-- =====================================
-     4. 문의 목록 페이지 이동
-===================================== -->
 <div
   id="inquiryPager"
   class="pager"
   aria-label="문의 목록 페이지">
 </div>
 
-<!-- =====================================
-     5. 상품 문의 답변 등록
-     S-06 POST /api/seller/product-inquiries/{id}/answer
-===================================== -->
 <section id="answerPanel" class="panel" hidden>
 
   <h3 id="answerPanelTitle">문의 답변</h3>
@@ -139,10 +123,6 @@
 
 </section>
 
-<!-- =====================================
-     6. 실제 상품 문의 API 연동
-     더미데이터 사용하지 않음
-===================================== -->
 <script src="resources/js/seller/inquiries.js?v=xss-fix-1"></script>
 
 <%@ include file="include/footer.jsp" %>

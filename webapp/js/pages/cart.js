@@ -1,4 +1,4 @@
-// 장바구니 — 로그인 필수 (U-30~U-33)
+
 requireLogin();
 let items = [];
 
@@ -47,7 +47,6 @@ function updateSummary() {
   document.getElementById('check-all').checked = items.length > 0 && ids.length === items.length;
 }
 
-// 수량 변경 / 개별 삭제 (이벤트 위임)
 document.getElementById('cart-list').onclick = async (e) => {
   const act = e.target.dataset.act;
   if (!act) return;
@@ -82,7 +81,7 @@ document.getElementById('delete-selected').onclick = async () => {
 document.getElementById('order-btn').onclick = () => {
   const ids = checkedIds();
   if (!ids.length) return alert('주문할 상품을 선택해 주세요.');
-  sessionStorage.setItem('checkout_ids', JSON.stringify(ids)); // 주문서 페이지로 전달
+  sessionStorage.setItem('checkout_ids', JSON.stringify(ids)); 
   location.href = 'checkout.jsp';
 };
 
